@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>طلب توريد</title>
+<style>
+  :root { color-scheme: light dark;
+    --primary: #004d5b; --success: #00b259; --danger: #f5434a; --warning: #d97706;
+    --bg: #f4f5f4; --surface: #fff; --border: #e5e7eb; --text: #1f2937; --muted: #6b7280; --soft: #f1f5f4; }
+  @media (prefers-color-scheme: dark) {
+    :root { --primary: #baefe3; --bg: #111416; --surface: #1d2124; --border: #343a3f; --text: #f3f4f6; --muted: #9ca3af; --soft: #262b2f; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 "IBM Plex Sans Arabic", system-ui, sans-serif; }
+  .page { max-width: 560px; margin: 0 auto; padding: 16px; display: grid; gap: 12px; }
+  header { padding: 8px 4px; }
+  header small { color: var(--muted); }
+  header h1 { margin: 2px 0 0; font-size: 20px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: grid; gap: 10px; }
+  .card h2 { margin: 0; font-size: 15px; color: var(--muted); font-weight: 600; }
+  .item { display: flex; gap: 12px; align-items: center; }
+  .item + .item { border-block-start: 1px solid var(--border); padding-block-start: 10px; }
+  .item img, .item .ph { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: var(--soft); flex: none; }
+  .qty { margin-inline-start: auto; font-size: 20px; font-weight: 700; color: var(--primary); white-space: nowrap; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .addr { white-space: pre-line; }
+  a.tel { color: var(--primary); font-weight: 600; }
+  .cod { padding: 10px 12px; border-radius: 8px; font-weight: 700; color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, transparent); }
+  .state { padding: 12px; border-radius: 10px; font-weight: 600; text-align: center; }
+  .state.shipped { color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); }
+  .state.cancelled, .state.problem { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+  label { display: grid; gap: 4px; font-size: 14px; }
+  input, textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; width: 100%; min-height: 44px; }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 12px; min-height: 48px; cursor: pointer; width: 100%; }
+  .primary { background: var(--primary); color: var(--surface); }
+  .ghost { background: transparent; color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); }
+  .error { color: var(--danger); font-size: 14px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="page" id="page"><p class="meta">جارٍ التحميل…</p></main>
+<script>
+  var token = location.pathname.split("/").pop();
+  var api = "/api/po/" + token;
+  var page = document.getElementById("page");
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text; // everything here came from a store: text, never HTML
+    return n;
+  }
+
+  function send(path, body) {
+    return fetch(api + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw d; return d; }); });
+  }
+
+  var STATE = { shipped: "تم الشحن. شكرًا لك!", cancelled: "أُلغي هذا الطلب، لا تشحنه.", problem: "أبلغت المتجر بمشكلة. سيتواصلون معك." };
+
+  function render(po) {
+    page.replaceChildren();
+    var head = el("header");
+    head.append(el("small", "", "طلب توريد من " + (po.store || "المتجر")), el("h1", "", "طلب رقم " + po.order_ref));
+    page.append(head);
+    if (STATE[po.status]) page.append(el("div", "state " + po.status, STATE[po.status]));
+
+    var items = el("section", "card");
+    items.append(el("h2", "", "المنتجات"));
+    po.lines.forEach(function (l) {
+      var row = el("div", "item");
+      if (l.image) { var img = el("img"); img.src = l.image; img.alt = ""; row.append(img); } else row.append(el("span", "ph"));
+      var info = el("div");
+      info.append(el("div", "", l.name));
+      var extra = l.options.concat(l.sku ? ["SKU: " + l.sku] : []).join(" · ");
+      if (extra) info.append(el("div", "meta", extra));
+      row.append(info, el("span", "qty", "× " + l.quantity));
+      items.append(row);
+    });
+    page.append(items);
+
+    var to = el("section", "card");
+    to.append(el("h2", "", "الشحن إلى"), el("div", "", po.ship_to.name));
+    var tel = el("a", "tel", po.ship_to.phone);
+    tel.href = "tel:" + po.ship_to.phone;
+    tel.dir = "ltr";
+    to.append(tel, el("div", "addr", po.ship_to.city + "\n" + po.ship_to.address + (po.ship_to.postal_code ? "\n" + po.ship_to.postal_code : "")));
+    if (po.cod_amount != null) to.append(el("div", "cod", "دفع عند الاستلام: يحصّل المندوب " + po.cod_amount + " ر.س"));
+    page.append(to);
+
+    if (po.status === "shipped") {
+      var done = el("section", "card");
+      done.append(el("h2", "", "التتبع"), el("div", "", po.carrier + " · " + po.tracking_number));
+      page.append(done);
+      return;
+    }
+    if (po.status === "cancelled") return;
+
+    if (po.status === "new") {
+      var ok = el("button", "primary", "استلمت الطلب، أجهّزه الآن");
+      ok.onclick = function () { send("/accept").then(render); };
+      page.append(ok);
+    }
+
+    var form = el("form", "card");
+    form.append(el("h2", "", "شحنته؟ أدخل التتبع"));
+    var carrier = el("input"); carrier.required = true; carrier.placeholder = "مثال: سمسا، أرامكس، ناقل";
+    var number = el("input"); number.required = true; number.dir = "ltr"; number.autocapitalize = "characters"; number.placeholder = "AB123456789";
+    var link = el("input"); link.type = "url"; link.dir = "ltr"; link.placeholder = "https://";
+    function field(label, input) { var l = el("label"); l.append(el("span", "", label), input); return l; }
+    var error = el("p", "error");
+    error.hidden = true;
+    var submit = el("button", "primary", "تم الشحن");
+    submit.type = "submit";
+    form.append(field("شركة الشحن", carrier), field("رقم التتبع", number), field("رابط التتبع (اختياري)", link), error, submit);
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      submit.disabled = true;
+      send("/shipped", { carrier: carrier.value, tracking_number: number.value, tracking_link: link.value }).then(render).catch(function (err) {
+        submit.disabled = false;
+        error.hidden = false;
+        error.textContent = err.error === "bad_link" ? "الرابط يبدأ بـ https://" : "تأكد من شركة الشحن ورقم التتبع (حروف إنجليزية وأرقام).";
+      });
+    };
+    page.append(form);
+
+    if (po.status !== "problem") {
+      var problem = el("button", "ghost", "لا أستطيع تجهيزه");
+      problem.onclick = function () {
+        var note = prompt("ما المشكلة؟ مثال: المقاس غير متوفر");
+        if (note) send("/problem", { note: note }).then(render).catch(function () { alert("اكتب سببًا أوضح."); });
+      };
+      page.append(problem);
+    }
+  }
+
+  fetch(api).then(function (r) { if (!r.ok) throw r; return r.json(); }).then(render).catch(function () {
+    page.replaceChildren(el("p", "state problem", "هذا الرابط غير صحيح أو انتهى."));
+  });
+</script>
+</body>
+</html>

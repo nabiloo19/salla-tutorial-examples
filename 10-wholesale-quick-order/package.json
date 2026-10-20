@@ -1,0 +1,20 @@
+{
+  "name": "wholesale-quick-order",
+  "version": "1.0.0",
+  "description": "Wholesale Quick Order for Salla: an onboarding step that checks its fields, and a bulk order table for wholesale customers",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test:step": "node --experimental-strip-types test-step.ts"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3": "^13.0.3",
+    "dotenv": "^18.0.8",
+    "express": "^5.3.0"
+  }
+}

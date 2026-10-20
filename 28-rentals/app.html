@@ -1,0 +1,425 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rentals</title>
+<style>
+  :root {
+    --primary: #004d5b; --success: #00b259; --danger: #f5434a; --warning: #d97706;
+    --bg: #f8f8f8; --surface: #fff; --border: #e5e7eb; --text: #1f2937; --muted: #6b7280; --soft: #f1f5f4;
+  }
+  [data-theme="dark"] {
+    --primary: #baefe3; --bg: #1d1e20; --surface: #26282b;
+    --border: #3a3d42; --text: #f3f4f6; --muted: #9ca3af; --soft: #2f3236;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 "PingARLT", "IBM Plex Sans Arabic", system-ui, sans-serif; }
+  .page { padding: 24px; max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+  .stat b { display: block; font-size: 24px; line-height: 1.2; color: var(--primary); }
+  .stat.warning b { color: var(--warning); }
+  .stat span { color: var(--muted); font-size: 13px; }
+  .notice { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 8px;
+    background: color-mix(in srgb, var(--warning) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent); }
+  .notice strong { display: block; }
+  .tabs { display: flex; gap: 4px; background: var(--soft); padding: 4px; border-radius: 8px; width: fit-content; }
+  .tabs button { font: inherit; border: 0; background: transparent; color: var(--muted); padding: 6px 14px; border-radius: 6px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .card-title { padding: 14px 20px 0; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .row { display: flex; align-items: flex-start; gap: 12px; padding: 14px 20px; }
+  .row + .row { border-block-start: 1px solid var(--border); }
+  .thumb { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; flex: none; background: var(--soft); }
+  .info { min-width: 0; flex: 1; display: grid; gap: 4px; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .flag { color: var(--danger); font-size: 13px; font-weight: 600; }
+  .badge { flex: none; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .badge.good { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+  .badge.warn { background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning); }
+  .badge.bad { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+  .badge.off { background: var(--soft); color: var(--muted); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; align-items: center; }
+  .btn { font: inherit; font-size: 13px; font-weight: 600; border-radius: 6px; padding: 6px 12px; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--surface); }
+  .btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 16px 20px; border-block-start: 1px solid var(--border); background: var(--soft); }
+  .form .wide { grid-column: 1 / -1; }
+  .field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .field input, .field select { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; width: 100%; }
+  .field.locked { opacity: .65; }
+  .lock { font-size: 12px; color: var(--warning); }
+  .results { display: grid; gap: 4px; }
+  .pick { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 6px; border: 1px solid transparent; background: var(--surface); cursor: pointer; font: inherit; color: var(--text); text-align: start; }
+  .pick[aria-pressed="true"] { border-color: var(--primary); }
+  .pick img, .pick .thumb { width: 32px; height: 32px; }
+  .empty { text-align: center; padding: 40px 24px; color: var(--muted); }
+  .empty strong { display: block; font-size: 16px; margin-bottom: 4px; color: var(--primary); }
+  @media (max-width: 560px) {
+    .page { padding: 16px; } .row { padding: 12px 16px; } .stats { gap: 8px; } .stat { padding: 10px; }
+    .stat b { font-size: 20px; } .stat span { font-size: 12px; } .form { grid-template-columns: 1fr 1fr; padding: 12px 16px; }
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page"></main>
+<script type="module">
+  import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk@0.2.6";
+
+  const { layout } = await embedded.init();
+  const root = document.documentElement;
+  root.lang = layout.locale;
+  root.dir = layout.dir;
+  root.dataset.theme = layout.theme || "light";
+  embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
+
+  const ar = layout.locale === "ar";
+  const t = (a, e) => (ar ? a : e);
+  embedded.page.setTitle(t("التأجير", "Rentals"));
+  embedded.nav.setAction({ title: t("تحقق من اشتراكك", "Check your subscription"), value: "sync", icon: "hgi hgi-stroke hgi-refresh" });
+
+  const page = document.getElementById("page");
+  const day = (s) => new Date(s.length === 10 ? s + "T12:00:00Z" : s.replace(" ", "T") + "Z")
+    .toLocaleDateString(ar ? "ar-SA-u-ca-gregory-nu-latn" : "en-GB", { year: "numeric", month: "short", day: "numeric" });
+  const money = (n) => Number(n).toLocaleString("en-US") + " " + t("ر.س", "SAR");
+  let data = null;
+  let tab = "bookings";
+  let adding = false;
+
+  // Product and customer names come from the store, so they always go in as text, never as HTML.
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  // The dashboard token lives about 5 minutes. Our server checks it with Salla on every call.
+  async function api(method, path, body) {
+    const res = await fetch("/api/merchant" + path, {
+      method,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${embedded.auth.getToken()}` },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (res.status === 401) {
+      embedded.auth.refresh(); // Salla reloads this page with a fresh token
+      throw new Error(t("انتهت الجلسة، نحدّث الصفحة", "Session ended, reloading"));
+    }
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(ERRORS[out.error] || t("تعذر الحفظ، حاول مرة أخرى", "Couldn't save, try again")), out);
+    return out;
+  }
+
+  const ERRORS = {
+    no_plan: t("اشتراكك في التطبيق غير فعّال", "Your subscription isn't active"),
+    limit_reached: t("وصلت إلى حد باقتك من المنتجات", "You've reached your plan's product limit"),
+    needs_deposits_addon: t("التأمين والغرامات تحتاج إضافة «التأمين وغرامات التأخير»", "Deposits need the deposits add-on"),
+    bad_values: t("تحقق من القيم المدخلة", "Check the values"),
+    salla_unavailable: t("تعذر الوصول إلى سلة، حاول بعد قليل", "Couldn't reach Salla, try again shortly"),
+  };
+
+  // What the merchant can buy, in their words. The keys match billing.js.
+  const ITEMS = [
+    { type: "plan", slug: "", name: t("الباقة", "Plan"), unlocks: t("تأجير حتى 5 منتجات بالأيام", "Rent up to 5 products by the day") },
+    { type: "addon", slug: "more-items", name: t("منتجات بلا حد", "Unlimited products"), unlocks: t("أجّر كل منتجاتك", "Rent all your products") },
+    { type: "addon", slug: "deposits", name: t("التأمين وغرامات التأخير", "Deposits and late fees"), unlocks: t("تأمين يُسترد وغرامة لكل يوم تأخير", "A refundable deposit and a fee per late day") },
+  ];
+
+  function billingBadge(b) {
+    if (!b) return ["off", t("غير مشترك", "Not subscribed")];
+    if (b.status === "trial" && b.usable) return ["good", t("تجربة", "Trial") + (b.end_date ? ` · ${t("حتى", "until")} ${day(b.end_date)}` : "")];
+    if (b.status === "active") return ["good", t("فعّال", "Active")];
+    if (b.status === "canceled" && b.usable) return ["warn", t("ملغى · يعمل حتى", "Cancelled · works until") + ` ${day(b.end_date)}`];
+    return ["bad", t("منتهي", "Ended")];
+  }
+
+  function stat(value, label, tone) {
+    const box = el("div", tone ? `stat ${tone}` : "stat");
+    box.append(el("b", "", String(value)), el("span", "", label));
+    return box;
+  }
+
+  function thumb(src) {
+    if (!src) return el("div", "thumb"); // no photo: a soft square instead of a broken image
+    const img = el("img", "thumb");
+    img.src = src;
+    img.alt = "";
+    return img;
+  }
+
+  function head(name, tone, text) {
+    const h = el("div", "head");
+    h.append(el("div", "name", name), el("span", `badge ${tone}`, text));
+    return h;
+  }
+
+  function empty(title, text) {
+    const box = el("div", "empty");
+    box.append(el("strong", "", title), el("span", "", text));
+    return box;
+  }
+
+  // ---------- the subscription: what Salla says the store paid for ----------
+
+  function subscriptionCard() {
+    const card = el("section", "card");
+    const title = el("div", "card-title");
+    title.append(el("span", "", t("اشتراكك", "Your subscription")),
+      el("span", "meta", data.synced_at ? t("آخر تحقق مع سلة: ", "Last checked with Salla: ") + day(data.synced_at) : t("لم نتحقق مع سلة بعد", "Not checked with Salla yet")));
+    card.append(title);
+    for (const item of ITEMS) {
+      const b = data.billing.find((x) => x.type === item.type && x.slug === item.slug);
+      const [tone, text] = billingBadge(b);
+      const row = el("div", "row");
+      const info = el("div", "info");
+      info.append(head(item.name, tone, text), el("div", "meta", item.unlocks));
+      row.append(info);
+      card.append(row);
+    }
+    const nameOf = (key) => ITEMS.find((i) => (i.slug || i.type) === key)?.name ?? key;
+    for (const d of data.drift.slice(0, 2)) {
+      const row = el("div", "row");
+      row.append(el("div", "meta", d.direction === "closed"
+        ? t(`أصلحنا: «${nameOf(d.item)}» مدفوع لكنه كان مغلقًا · `, `Fixed: "${nameOf(d.item)}" was paid but locked · `) + day(d.found_at)
+        : t(`أصلحنا: «${nameOf(d.item)}» كان مفتوحًا بلا اشتراك · `, `Fixed: "${nameOf(d.item)}" was open with no subscription · `) + day(d.found_at)));
+      card.append(row);
+    }
+    return card;
+  }
+
+  // ---------- bookings ----------
+
+  function bookingState(b) {
+    if (b.status === "returned") return b.late_days ? ["warn", t(`أُعيد متأخرًا ${b.late_days} يوم`, `Returned ${b.late_days} days late`)] : ["off", t("أُعيد", "Returned")];
+    if (b.end_date < data.today) return ["bad", t("متأخر", "Late")];
+    if (b.start_date <= data.today) return ["good", t("مؤجّر الآن", "Out now")];
+    return ["warn", t("قادم", "Upcoming")];
+  }
+
+  function bookingRow(b) {
+    const row = el("div", "row");
+    const info = el("div", "info");
+    const [tone, text] = bookingState(b);
+    info.append(head(b.name || t("منتج محذوف", "Removed product"), tone, text),
+      el("div", "meta", `${b.customer_name || t("عميل", "Customer")} · ${t("طلب", "Order")} ${b.order_id} · ${day(b.start_date)} ← ${day(b.end_date)} (${b.days} ${t("أيام", "days")})`));
+    if (b.paid_days != null && b.paid_days < b.days) {
+      info.append(el("div", "flag", t(`دفع ثمن ${b.paid_days} من ${b.days} أيام، راجع الطلب`, `Paid for ${b.paid_days} of ${b.days} days, check the order`)));
+    }
+    if (b.status === "returned" && b.late_fee > 0) info.append(el("div", "flag", t("غرامة التأخير: ", "Late fee: ") + money(b.late_fee)));
+    if (b.status === "confirmed" && b.start_date <= data.today) {
+      const actions = el("div", "actions");
+      const back = el("button", "btn primary", t("تم الإرجاع", "Mark returned"));
+      back.onclick = async () => {
+        const { confirmed } = await embedded.ui.confirm({
+          title: t("استلمت المنتج؟", "Got it back?"),
+          message: t("نسجل الإرجاع اليوم ونحسب أي تأخير.", "We record the return today and count any late days."),
+          confirmText: t("نعم، أُعيد", "Yes, returned"), cancelText: t("تراجع", "Cancel"),
+        });
+        if (!confirmed) return;
+        back.disabled = true;
+        try {
+          const res = await api("POST", `/bookings/${b.code}/return`);
+          embedded.ui.toast.success(res.late_fee > 0 ? t("سُجل الإرجاع. الغرامة: ", "Returned. Late fee: ") + money(res.late_fee) : t("سُجل الإرجاع", "Return recorded"));
+          data = res.status;
+          render();
+        } catch (err) {
+          embedded.ui.toast.error(err.message);
+          back.disabled = false;
+        }
+      };
+      actions.append(back);
+      info.append(actions);
+    }
+    row.append(thumb(b.image), info);
+    return row;
+  }
+
+  // ---------- rental products ----------
+
+  function itemRow(i) {
+    const row = el("div", "row");
+    const info = el("div", "info");
+    info.append(head(i.name, i.rentable ? "good" : "bad", i.rentable ? t("متاح للتأجير", "Rentable") : t("متوقف", "Paused")),
+      el("div", "meta", `${money(i.price)} ${t("لليوم", "a day")} · ${i.units} ${t("قطعة", "units")} · ${t("أقل مدة", "min")} ${i.min_days} ${t("أيام", "days")}` +
+        (i.late_fee ? ` · ${t("غرامة", "late fee")} ${money(i.late_fee)}` : "") + (i.deposit_product_id ? ` · ${t("بتأمين", "with deposit")}` : "")));
+    if (!i.rentable) info.append(el("div", "flag", data.features.includes("rentals")
+      ? t("خارج حد باقتك (5 منتجات). أضف «منتجات بلا حد» لتفعيله.", "Over your plan's 5 products. Add Unlimited products to turn it on.")
+      : t("اشتراكك غير فعّال، يرى العملاء صفحة المنتج العادية.", "Your subscription isn't active. Customers see the normal product page.")));
+    const actions = el("div", "actions");
+    const remove = el("button", "btn danger", t("إيقاف التأجير", "Stop renting"));
+    remove.onclick = async () => {
+      const { confirmed } = await embedded.ui.confirm({
+        title: t("إيقاف تأجير المنتج؟", "Stop renting this product?"),
+        message: t("الحجوزات الحالية تبقى. لا يستطيع العملاء حجز أيام جديدة.", "Current bookings stay. Customers can't book new days."),
+        confirmText: t("إيقاف", "Stop"), cancelText: t("تراجع", "Cancel"), variant: "danger",
+      });
+      if (!confirmed) return;
+      try { data = await api("DELETE", `/items/${i.product_id}`); render(); }
+      catch (err) { embedded.ui.toast.error(err.message); }
+    };
+    actions.append(remove);
+    info.append(actions);
+    row.append(thumb(i.image), info);
+    return row;
+  }
+
+  function field(label, input, locked) {
+    const f = el("label", locked ? "field locked" : "field");
+    f.append(el("span", "", label), input);
+    if (locked) f.append(el("span", "lock", t("مع إضافة التأمين والغرامات", "With the deposits add-on")));
+    return f;
+  }
+
+  function addForm() {
+    const form = el("div", "form");
+    const deposits = data.features.includes("deposits");
+    let chosen = null, deposit = null;
+
+    const search = el("input");
+    search.placeholder = t("ابحث باسم المنتج", "Search by product name");
+    const results = el("div", "results");
+    const depositSearch = el("input");
+    depositSearch.placeholder = t("منتج التأمين، مثال: تأمين كاميرا", "Deposit product, e.g. Camera deposit");
+    depositSearch.disabled = !deposits;
+    const depositResults = el("div", "results");
+
+    function picker(box, list, current, onPick) {
+      box.replaceChildren(...list.map((p) => {
+        const b = el("button", "pick");
+        b.type = "button";
+        b.setAttribute("aria-pressed", String(current?.id === p.id));
+        b.append(thumb(p.image), el("span", "", `${p.name} · ${money(p.price)}`));
+        b.onclick = () => { onPick(p); picker(box, list, p, onPick); };
+        return b;
+      }));
+    }
+    let timer;
+    const find = (input, box, onPick, current) => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        try { picker(box, await api("GET", `/products?q=${encodeURIComponent(input.value)}`), current(), onPick); }
+        catch (err) { embedded.ui.toast.error(err.message); }
+      }, 300);
+    };
+    search.oninput = () => find(search, results, (p) => (chosen = p), () => chosen);
+    depositSearch.oninput = () => find(depositSearch, depositResults, (p) => (deposit = p), () => deposit);
+
+    const units = el("input"); units.type = "number"; units.min = "1"; units.max = "100"; units.value = "1";
+    const minDays = el("input"); minDays.type = "number"; minDays.min = "1"; minDays.max = "30"; minDays.value = "1";
+    const lateFee = el("input"); lateFee.type = "number"; lateFee.min = "0"; lateFee.step = "1"; lateFee.value = "0"; lateFee.disabled = !deposits;
+
+    const productField = field(t("المنتج (سعره هو سعر اليوم الواحد)", "Product (its price is the price per day)"), search);
+    productField.classList.add("wide");
+    results.classList.add("wide");
+    const depositField = field(t("منتج التأمين (اختياري)", "Deposit product (optional)"), depositSearch, !deposits);
+    depositField.classList.add("wide");
+    depositResults.classList.add("wide");
+
+    const save = el("button", "btn primary", t("أضف للتأجير", "Add as a rental"));
+    const cancel = el("button", "btn", t("إلغاء", "Cancel"));
+    cancel.onclick = () => { adding = false; render(); };
+    save.onclick = async () => {
+      if (!chosen) return embedded.ui.toast.error(t("اختر منتجًا أولًا", "Pick a product first"));
+      save.disabled = true;
+      try {
+        data = await api("POST", "/items", {
+          product_id: chosen.id, units: Number(units.value), min_days: Number(minDays.value),
+          ...(deposits ? { deposit_product_id: deposit?.id ?? null, late_fee: Number(lateFee.value) } : {}),
+        });
+        adding = false;
+        embedded.ui.toast.success(t("صار المنتج متاحًا للتأجير", "The product is now rentable"));
+        render();
+      } catch (err) {
+        embedded.ui.toast.error(err.message);
+        save.disabled = false;
+      }
+    };
+    const actions = el("div", "actions wide");
+    actions.append(save, cancel);
+    form.append(productField, results, field(t("عدد القطع", "Units"), units), field(t("أقل مدة بالأيام", "Minimum days"), minDays),
+      field(t("غرامة كل يوم تأخير", "Fee per late day"), lateFee, !deposits), el("span"), depositField, depositResults, actions);
+    setTimeout(() => search.focus());
+    return form;
+  }
+
+  // ---------- the page ----------
+
+  function render() {
+    const out = data.bookings.filter((b) => b.status === "confirmed" && b.start_date <= data.today && b.end_date >= data.today).length;
+    const late = data.bookings.filter((b) => b.status === "confirmed" && b.end_date < data.today).length;
+    const upcoming = data.bookings.filter((b) => b.status === "confirmed" && b.start_date > data.today).length;
+    const stats = el("div", "stats");
+    stats.append(stat(out, t("مؤجّر الآن", "Out now")), stat(late, t("متأخر عن الإرجاع", "Late"), late ? "warning" : ""), stat(upcoming, t("حجوزات قادمة", "Upcoming")));
+
+    const parts = [stats];
+    if (!data.features.includes("rentals")) {
+      const notice = el("div", "notice");
+      const text = el("div");
+      text.append(el("strong", "", t("اشتراكك غير فعّال", "Your subscription isn't active")),
+        el("span", "meta", t("لا يستطيع العملاء حجز أيام جديدة، والحجوزات الحالية محفوظة. جدّد من صفحة التطبيق في متجر التطبيقات.", "Customers can't book new days. Current bookings are kept. Renew from the app's page in the App Store.")));
+      notice.append(text);
+      parts.push(notice);
+    }
+    parts.push(subscriptionCard());
+
+    const tabs = el("div", "tabs");
+    tabs.setAttribute("role", "tablist");
+    for (const [key, label] of [["bookings", t("الحجوزات", "Bookings")], ["items", t("منتجات التأجير", "Rental products")]]) {
+      const b = el("button", "", label);
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", String(tab === key));
+      b.onclick = () => { tab = key; render(); };
+      tabs.append(b);
+    }
+    parts.push(tabs);
+
+    const card = el("section", "card");
+    if (tab === "bookings") {
+      if (data.bookings.length) card.append(...data.bookings.map(bookingRow));
+      else card.append(empty(t("لا توجد حجوزات بعد", "No bookings yet"), t("عندما يحجز عميل أيامًا ويكمل الطلب، يظهر الحجز هنا.", "When a customer books days and places the order, it shows here.")));
+    } else {
+      const limit = data.limit ? `${data.items.length} / ${data.limit}` : String(data.items.length);
+      const title = el("div", "card-title");
+      const add = el("button", "btn primary", t("+ أضف منتجًا", "+ Add a product"));
+      add.disabled = adding || !data.features.includes("rentals") || (data.limit != null && data.items.length >= data.limit);
+      add.onclick = () => { adding = true; render(); };
+      title.append(el("span", "meta", t("المنتجات: ", "Products: ") + limit), add);
+      card.append(title);
+      if (adding) card.append(addForm());
+      if (data.items.length) card.append(...data.items.map(itemRow));
+      else if (!adding) card.append(empty(t("لا توجد منتجات للتأجير", "No rental products"), t("أضف منتجًا، وسعره في متجرك يصبح سعر اليوم الواحد.", "Add a product. Its price in your store becomes the price per day.")));
+    }
+    parts.push(card);
+    page.replaceChildren(...parts);
+  }
+
+  async function load() {
+    data = await api("GET", "/status");
+    render();
+  }
+
+  embedded.nav.onActionClick(async (value) => {
+    if (value !== "sync") return;
+    try {
+      data = await api("POST", "/sync"); // asks Salla what this store pays for, and fixes any difference
+      render();
+      embedded.ui.toast.success(t("اشتراكك مطابق لسلة", "Your subscription matches Salla"));
+    } catch (err) {
+      embedded.ui.toast.error(err.message);
+    }
+  });
+
+  try {
+    await load();
+  } catch (err) {
+    page.replaceChildren(empty(t("تعذر التحميل", "Couldn't load"), err.message));
+  }
+  embedded.ready();
+</script>
+</body>
+</html>

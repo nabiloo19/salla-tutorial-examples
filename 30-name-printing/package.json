@@ -1,0 +1,21 @@
+{
+  "name": "name-printing",
+  "version": "1.0.0",
+  "description": "Name Printing for Salla: customers see their name on the product before they buy, and extra fonts come with an add-on",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.0.3",
+    "dotenv": "^18.0.8",
+    "express": "^5.3.0"
+  }
+}

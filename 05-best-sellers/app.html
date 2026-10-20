@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Best Sellers</title>
+<style>
+  :root {
+    --primary: #004d5b; --accent: #73fcd7; --success: #00b259; --danger: #f5434a; --gold: #b7791f;
+    --bg: #f8f8f8; --surface: #fff; --border: #e5e7eb; --text: #1f2937; --muted: #6b7280; --soft: #f1f5f4;
+  }
+  [data-theme="dark"] {
+    --primary: #baefe3; --accent: #baefe3; --gold: #f6c453; --bg: #1d1e20; --surface: #26282b;
+    --border: #3a3d42; --text: #f3f4f6; --muted: #9ca3af; --soft: #2f3236;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 "PingARLT", "IBM Plex Sans Arabic", system-ui, sans-serif; }
+  .page { padding: 24px; max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px;
+    display: flex; align-items: center; gap: 12px; }
+  .stat .icon { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--primary) 10%, transparent); color: var(--primary); }
+  .stat .icon svg { width: 22px; height: 22px; }
+  .stat b { display: block; font-size: 24px; line-height: 1.2; color: var(--primary); }
+  .stat span { color: var(--muted); font-size: 13px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .card-header { padding: 14px 24px; border-block-end: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+  .card-header h2 { margin: 0; font-size: 16px; font-weight: 600; flex: 1; }
+  .card-header small { color: var(--muted); font-size: 13px; }
+  .new { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 24px; }
+  .row + .row { border-block-start: 1px solid var(--border); }
+  .rank { width: 28px; height: 28px; border-radius: 50%; flex: none; display: grid; place-items: center;
+    font-weight: 700; font-size: 13px; background: var(--soft); color: var(--muted); }
+  .rank.top { background: color-mix(in srgb, var(--gold) 16%, transparent); color: var(--gold); }
+  .thumb { width: 44px; height: 44px; border-radius: 6px; flex: none; object-fit: cover; background: var(--soft);
+    display: grid; place-items: center; color: var(--muted); font-weight: 700; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; flex: none; display: grid; place-items: center;
+    background: var(--soft); color: var(--primary); font-weight: 700; }
+  .info { min-width: 0; flex: 1; }
+  .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar { height: 6px; border-radius: 999px; background: var(--soft); margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: inherit; background: var(--primary); }
+  .end { flex: none; text-align: end; display: grid; gap: 2px; justify-items: end; }
+  .end b { font-size: 16px; white-space: nowrap; }
+  .end span { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .empty { text-align: center; padding: 36px 24px; }
+  .empty .icon { width: 56px; height: 56px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--primary) 10%, transparent); color: var(--primary); }
+  .empty .icon svg { width: 26px; height: 26px; }
+  .empty strong { display: block; font-size: 16px; margin-top: 12px; color: var(--primary); }
+  .empty span { display: block; color: var(--muted); max-width: 460px; margin: 4px auto 0; }
+  .upgrade { border-style: dashed; }
+  .upgrade .icon { background: color-mix(in srgb, var(--gold) 14%, transparent); color: var(--gold); }
+  .steps { list-style: none; padding: 0; margin: 16px auto 0; max-width: 420px; display: grid; gap: 8px; text-align: start; }
+  .steps li { display: flex; gap: 10px; align-items: flex-start; color: var(--text); }
+  .steps li::before { content: counter(step); counter-increment: step; flex: none; width: 22px; height: 22px;
+    border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700;
+    background: var(--soft); color: var(--primary); }
+  .steps { counter-reset: step; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0; text-align: center; }
+  @media (max-width: 560px) {
+    .page { padding: 16px; } .stats { grid-template-columns: 1fr; }
+    .row, .card-header { padding-inline: 16px; }
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page"></main>
+<script type="module">
+  import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk@0.2.6";
+
+  const { layout } = await embedded.init();
+  const root = document.documentElement;
+  root.lang = layout.locale;
+  root.dir = layout.dir;
+  root.dataset.theme = layout.theme || "light";
+  embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
+
+  const ar = layout.locale === "ar";
+  const t = (arabic, english) => (ar ? arabic : english);
+  const locale = ar ? "ar-SA-u-nu-latn" : "en";
+  embedded.page.setTitle(t("الأكثر مبيعا", "Best Sellers"));
+  embedded.nav.setAction({ title: t("تحديث", "Refresh"), value: "refresh", icon: "hgi hgi-stroke hgi-refresh" });
+
+  const page = document.getElementById("page");
+  const token = embedded.auth.getToken();
+
+  // Product and customer names come from the store, so they always go in as text, never as HTML
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  const num = (n) => new Intl.NumberFormat(locale).format(n);
+  const money = (amount, currency) =>
+    new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
+  const icon = (path) => {
+    const box = el("div", "icon");
+    box.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+    return box;
+  };
+  const BAG = '<path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>';
+  const BOX = '<path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/>';
+  const CHART = '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>';
+  const HEART = '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10Z"/>';
+  const KEY = '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9"/><path d="m17 6 3 3"/>';
+
+  function stat(svg, value, label) {
+    const box = el("div", "stat");
+    const text = el("div");
+    text.append(el("b", "", value), el("span", "", label));
+    box.append(icon(svg), text);
+    return box;
+  }
+
+  function header(title, note, isNew) {
+    const h = el("div", "card-header");
+    h.append(el("h2", "", title));
+    if (isNew) h.append(el("span", "new", t("جديد", "New")));
+    if (note) h.append(el("small", "", note));
+    return h;
+  }
+
+  function emptyState(svg, title, text, cls = "") {
+    const box = el("div", `empty ${cls}`);
+    box.append(icon(svg), el("strong", "", title), el("span", "", text));
+    return box;
+  }
+
+  function productsCard(data, monthName) {
+    const card = el("section", "card");
+    card.append(header(t(`الأكثر مبيعا في ${monthName}`, `Best sellers in ${monthName}`), t("حسب عدد القطع", "by items sold")));
+    if (!data.products.length) {
+      card.append(emptyState(CHART, t("لا مبيعات هذا الشهر بعد", "No sales this month yet"),
+        t("ستظهر منتجاتك الأكثر مبيعا هنا مع أول طلب.", "Your best sellers show up here with the first order.")));
+      return card;
+    }
+    const most = data.products[0].sold || 1;
+    data.products.forEach((p, i) => {
+      const row = el("div", "row");
+      let thumb;
+      if (p.image) { thumb = el("img", "thumb"); thumb.src = p.image; thumb.alt = ""; thumb.loading = "lazy"; }
+      else thumb = el("div", "thumb", String(p.name || "?").trim().charAt(0));
+      const info = el("div", "info");
+      const bar = el("div", "bar");
+      const fill = el("i");
+      fill.style.width = `${Math.max(4, Math.round((p.sold / most) * 100))}%`;
+      bar.append(fill);
+      info.append(el("div", "name", p.name), el("div", "meta", t(`في ${num(p.orders)} طلب`, `in ${num(p.orders)} orders`)), bar);
+      const end = el("div", "end");
+      end.append(el("b", "", num(p.sold)), el("span", "", t("قطعة", "sold")));
+      row.append(el("div", i < 3 ? "rank top" : "rank", num(i + 1)), thumb, info, end);
+      card.append(row);
+    });
+    return card;
+  }
+
+  // The new feature. It has three calm states and none of them is an error page.
+  function loyalCard(loyal, currency) {
+    const card = el("section", loyal.status === "needs_update" ? "card upgrade" : "card");
+    card.append(header(t("عملاء أوفياء", "Loyal customers"), t("3 طلبات أو أكثر", "3 or more orders"), true));
+
+    if (loyal.status === "needs_update") {
+      const box = emptyState(KEY, t("فعّل بطاقة العملاء الأوفياء", "Turn on Loyal customers"),
+        t("هذه ميزة جديدة تحتاج موافقتك على قراءة بيانات العملاء. باقي الصفحة يعمل كالمعتاد.",
+          "This new feature needs your permission to read customer data. The rest of the page works as usual."));
+      const steps = el("ol", "steps");
+      steps.append(
+        el("li", "", t("افتح التطبيقات المثبتة في لوحة التحكم.", "Open your installed apps in the dashboard.")),
+        el("li", "", t("حدّث تطبيق الأكثر مبيعا ووافق على صلاحية العملاء.", "Update Best Sellers and approve the Customers permission.")),
+        el("li", "", t("ارجع إلى هذه الصفحة، وستظهر قائمة عملائك الأوفياء.", "Come back to this page to see your loyal customers.")),
+      );
+      box.append(steps);
+      card.append(box);
+      return card;
+    }
+    if (loyal.status === "unavailable") {
+      card.append(emptyState(HEART, t("تعذر تحميل العملاء الأوفياء الآن", "Couldn't load loyal customers right now"),
+        t("حاول مرة أخرى بعد قليل من زر التحديث.", "Try again in a moment with the Refresh button.")));
+      return card;
+    }
+    if (!loyal.customers.length) {
+      card.append(emptyState(HEART, t("لا عملاء أوفياء بين عملاء هذا الشهر بعد", "No loyal customers among this month's buyers yet"),
+        t("سيظهر هنا كل عميل اشترى هذا الشهر وله 3 طلبات أو أكثر.", "Anyone who bought this month and has 3 or more orders shows up here.")));
+      return card;
+    }
+    for (const c of loyal.customers) {
+      const row = el("div", "row");
+      const name = c.name || t("عميل", "Customer");
+      const info = el("div", "info");
+      info.append(el("div", "name", name), el("div", "meta", c.city || t("بدون مدينة", "No city")));
+      const end = el("div", "end");
+      end.append(el("b", "", t(`${num(c.orders)} طلبات`, `${num(c.orders)} orders`)),
+        el("span", "", t(`أنفق ${money(c.spent, currency)}`, `spent ${money(c.spent, currency)}`)));
+      row.append(el("div", "avatar", name.trim().charAt(0)), info, end);
+      card.append(row);
+    }
+    return card;
+  }
+
+  function render(data) {
+    const monthName = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }).format(new Date(`${data.month}-01T00:00:00Z`));
+    const stats = el("div", "stats");
+    stats.append(
+      stat(BAG, num(data.ordersCount), t(`طلبات ${monthName}`, `Orders in ${monthName}`)),
+      stat(BOX, num(data.itemsSold), t("قطعة مبيعة هذا الشهر", "Items sold this month")),
+    );
+    const updated = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone: "Asia/Riyadh" }).format(new Date());
+    page.replaceChildren(stats, productsCard(data, monthName), loyalCard(data.loyal, data.currency),
+      el("p", "hint", t(`آخر تحديث ${updated}. لا نحسب الطلبات الملغاة أو المسترجعة أو التي فشل دفعها.`,
+        `Updated ${updated}. Cancelled, returned and failed-payment orders are not counted.`)));
+  }
+
+  function showProblem(title, text) {
+    const card = el("section", "card");
+    card.append(emptyState(KEY, title, text));
+    page.replaceChildren(card);
+  }
+
+  async function load(isRefresh) {
+    const res = await fetch("/api/report", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, refresh: isRefresh }),
+    });
+    if (res.status === 401) {
+      // The short-lived token is no longer valid: ask Salla to reload the page with a fresh one
+      if (isRefresh) return embedded.auth.refresh();
+      throw new Error("Salla could not verify this page");
+    }
+    if (res.status === 404) {
+      return showProblem(t("التطبيق غير مربوط بمتجرك", "The app is not connected to your store"),
+        t("أعد تثبيت التطبيق من متجر التطبيقات ثم افتحه من جديد.", "Reinstall the app from the App Store, then open it again."));
+    }
+    if (!res.ok) {
+      return showProblem(t("تعذر جلب مبيعات هذا الشهر", "Couldn't load this month's sales"),
+        t("حاول مرة أخرى بعد قليل من زر التحديث.", "Try again in a moment with the Refresh button."));
+    }
+    render(await res.json());
+    if (isRefresh) embedded.ui.toast.success(t("تم التحديث", "Updated"));
+  }
+
+  embedded.nav.onActionClick(async (value) => {
+    if (value !== "refresh") return;
+    embedded.ui.loading.show();
+    try { await load(true); }
+    catch { embedded.ui.toast.error(t("تعذر التحديث", "Couldn't refresh")); }
+    finally { embedded.ui.loading.hide(); }
+  });
+
+  try {
+    if (!token) throw new Error("Open this page from the Salla dashboard");
+    await load(false);
+    embedded.ready(); // only now does the dashboard show your page
+  } catch (err) {
+    console.error(err);
+    embedded.destroy();
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pickup settings check</title>
+<style>
+  :root {
+    --primary: #004d5b; --accent: #73fcd7; --success: #00b259; --danger: #f5434a; --warning: #d97706;
+    --bg: #f8f8f8; --surface: #fff; --border: #e5e7eb; --text: #1f2937; --muted: #6b7280; --soft: #f1f5f4;
+  }
+  [data-theme="dark"] {
+    --primary: #baefe3; --accent: #baefe3; --bg: #1d1e20; --surface: #26282b;
+    --border: #3a3d42; --text: #f3f4f6; --muted: #9ca3af; --soft: #2f3236;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 "PingARLT", "IBM Plex Sans Arabic", system-ui, sans-serif; }
+  .page { padding: 24px; max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px 24px; min-width: 0; }
+  .card h2 { margin: 0 0 12px; font-size: 16px; color: var(--primary); }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .muted { color: var(--muted); font-size: 13px; }
+
+  .hero { display: flex; align-items: center; gap: 16px; }
+  .dot { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; }
+  .dot i { width: 14px; height: 14px; border-radius: 50%; background: currentColor; }
+  .hero strong { display: block; font-size: 20px; line-height: 1.3; }
+  .open { color: var(--success); } .closed { color: var(--danger); } .paused { color: var(--warning); } .off { color: var(--muted); }
+  .dot.open { background: color-mix(in srgb, var(--success) 14%, transparent); }
+  .dot.closed { background: color-mix(in srgb, var(--danger) 14%, transparent); }
+  .dot.paused { background: color-mix(in srgb, var(--warning) 14%, transparent); }
+  .dot.off { background: var(--soft); }
+
+  .notice { border-radius: 8px; padding: 12px 16px; font-size: 13px; border: 1px solid; }
+  .notice.info { background: color-mix(in srgb, var(--primary) 6%, var(--surface)); border-color: color-mix(in srgb, var(--primary) 25%, transparent); }
+  .notice.warn { background: color-mix(in srgb, var(--warning) 8%, var(--surface)); border-color: color-mix(in srgb, var(--warning) 35%, transparent); }
+  .notice b { display: block; margin-bottom: 4px; }
+  .notice ul { margin: 0; padding-inline-start: 18px; }
+
+  .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
+  .day { text-align: center; font-size: 12px; padding: 8px 0; border-radius: 6px; border: 1px solid var(--border); color: var(--muted); }
+  .day.on { background: var(--primary); border-color: var(--primary); color: var(--surface); font-weight: 600; }
+  .day.today { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .line { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; }
+  .line + .line { border-block-start: 1px solid var(--border); }
+  .line span { color: var(--muted); }
+  .line b { font-weight: 600; text-align: end; overflow-wrap: anywhere; }
+  .line a { color: var(--primary); font-weight: 600; text-decoration: none; }
+  .big { font-size: 28px; font-weight: 700; color: var(--primary); line-height: 1.2; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; }
+  .pill.yes { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+  .pill.no { background: var(--soft); color: var(--muted); }
+
+  .preview { border-radius: 8px; background: var(--soft); padding: 16px; display: grid; gap: 10px; justify-items: start; }
+  .badge { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 13px; }
+  .badge.full { border-radius: 8px; padding: 12px; width: 100%; align-items: flex-start; }
+  .badge img { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; flex: none; background: #fff; }
+  .badge small { display: block; font-weight: 400; opacity: .9; }
+  .note { margin: 0; color: var(--muted); font-size: 13px; white-space: pre-line; }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } .days { grid-template-columns: repeat(4, minmax(0, 1fr)); } .page { padding: 16px; } .card { padding: 16px; } }
+</style>
+</head>
+<body>
+<main class="page" id="page"></main>
+<script type="module">
+  import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk@0.2.6";
+
+  const { layout } = await embedded.init();
+  const root = document.documentElement;
+  root.lang = layout.locale;
+  root.dir = layout.dir;
+  root.dataset.theme = layout.theme || "light";
+  embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
+
+  const ar = layout.locale === "ar";
+  const t = (arabic, english) => (ar ? arabic : english);
+  const locale = ar ? "ar-u-ca-gregory-nu-latn" : "en";
+  embedded.page.setTitle(t("فحص إعدادات الاستلام", "Pickup settings check"));
+  embedded.nav.setAction({ title: t("تحديث", "Refresh"), value: "refresh", icon: "hgi hgi-stroke hgi-refresh" });
+
+  const page = document.getElementById("page");
+  const token = embedded.auth.getToken();
+
+  const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+  const DAY_NAMES = ar
+    ? ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"]
+    : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const dayName = (day) => DAY_NAMES[DAYS.indexOf(day)];
+
+  // Values typed by the merchant always go in as text, never as HTML
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function line(label, value) {
+    const row = el("div", "line");
+    row.append(el("span", "", label), typeof value === "string" ? el("b", "", value) : value);
+    return row;
+  }
+  function card(title, ...children) {
+    const box = el("section", "card");
+    box.append(el("h2", "", title), ...children);
+    return box;
+  }
+
+  // "09:00" -> "9:00 ص" or "9:00 AM"
+  const time = (hhmm) => {
+    const [h, m] = hhmm.split(":").map(Number);
+    return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone: "UTC" })
+      .format(Date.UTC(2000, 0, 1, h, m));
+  };
+  const date = (ymd) =>
+    new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+      .format(new Date(`${ymd}T00:00:00Z`));
+  const fee = (amount) => (amount === 0 ? t("مجاني", "Free") : `${amount} ${t("ر.س", "SAR")}`);
+  const minutes = (n) => (n === 60 ? t("ساعة", "1 hour") : t(`${n} دقيقة`, `${n} minutes`));
+
+  // Black or white text, whichever reads better on the merchant's badge colour
+  function textOn(hex) {
+    const full = hex.length === 4 ? hex.replace(/\w/g, (c) => c + c) : hex;
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(full.slice(i, i + 2), 16));
+    return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? "#1f2937" : "#ffffff";
+  }
+
+  function statusCard({ status, config }) {
+    let title, detail;
+    if (status.state === "open") {
+      title = t("الاستلام متاح الآن", "Pickup is open now");
+      detail = t(`حتى ${time(status.until)}، والطلب يجهز خلال ${minutes(config.prep_minutes)}`,
+        `Until ${time(status.until)}. Orders are ready in ${minutes(config.prep_minutes)}.`);
+    } else if (status.state === "paused") {
+      title = t("الاستلام متوقف مؤقتا", "Pickup is paused");
+      detail = t(`يعود الاستلام يوم ${date(status.until)}`, `Pickup comes back on ${date(status.until)}.`);
+    } else if (status.state === "off") {
+      title = t("الاستلام غير مفعل", "Pickup is turned off");
+      detail = t("فعّل خيار «تفعيل الاستلام من المتجر» في إعدادات التطبيق.", "Turn on \"Offer store pickup\" in the app settings.");
+    } else {
+      title = t("الاستلام مغلق الآن", "Pickup is closed now");
+      const n = status.next;
+      detail = !n ? t("لا توجد مواعيد استلام قادمة.", "There are no upcoming pickup hours.")
+        : n.inDays === 0 ? t(`يفتح اليوم الساعة ${time(n.at)}`, `Opens today at ${time(n.at)}`)
+        : n.inDays === 1 ? t(`يفتح غدا الساعة ${time(n.at)}`, `Opens tomorrow at ${time(n.at)}`)
+        : t(`يفتح يوم ${dayName(n.day)} الساعة ${time(n.at)}`, `Opens ${dayName(n.day)} at ${time(n.at)}`);
+    }
+    const box = el("section", "card hero");
+    const dot = el("div", `dot ${status.state}`);
+    dot.append(el("i"));
+    const text = el("div");
+    text.append(el("strong", status.state, title), el("span", "muted", detail));
+    box.append(dot, text);
+    return box;
+  }
+
+  const CHECKS = {
+    no_days: t("لم تختر أي يوم للاستلام، لذلك لن يظهر الاستلام لعملائك.", "No pickup days are ticked, so customers never see pickup."),
+    hours: t("وقت انتهاء الاستلام قبل وقت بدايته أو يساويه.", "Pickup ends at or before the time it starts."),
+    no_email: t("أضف بريد التواصل ليصلك سؤال العميل عن طلبه.", "Add a contact email so customers can reach you about their order."),
+    no_map: t("أضف رابط الخريطة ليصل العميل إلى متجرك بسهولة.", "Add a map link so customers can find your store."),
+  };
+
+  function render(data) {
+    const { config } = data;
+    const parts = [];
+
+    if (!data.saved) {
+      const info = el("div", "notice info");
+      info.append(el("b", "", t("لم تحفظ إعدادات الاستلام بعد", "Pickup settings aren't saved yet")),
+        t("هذه هي القيم الافتراضية. افتح إعدادات التطبيق واحفظها لتظهر قيمك هنا.", "These are the defaults. Open the app settings and save them to see your values here."));
+      parts.push(info);
+    }
+    parts.push(statusCard(data));
+
+    if (data.checks.length) {
+      const warn = el("div", "notice warn");
+      const list = el("ul");
+      for (const c of data.checks) list.append(el("li", "", CHECKS[c] || c));
+      warn.append(el("b", "", t("نقاط تحتاج انتباهك", "Worth a look")), list);
+      parts.push(warn);
+    }
+
+    // Opening hours
+    const todayKey = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "Asia/Riyadh" })
+      .format(new Date()).toLowerCase(); // "sun", in the store's time zone
+    const days = el("div", "days");
+    for (const d of DAYS) {
+      const chip = el("div", `day${config.pickup_days.includes(d) ? " on" : ""}${d === todayKey ? " today" : ""}`, dayName(d));
+      chip.title = config.pickup_days.includes(d) ? t("يوم استلام", "Pickup day") : t("لا استلام", "No pickup");
+      days.append(chip);
+    }
+    const hours = card(t("مواعيد الاستلام", "Pickup hours"), days,
+      line(t("الساعات", "Hours"), t(`من ${time(config.opens_at)} إلى ${time(config.closes_at)}`, `${time(config.opens_at)} to ${time(config.closes_at)}`)),
+      line(t("طول الفترة", "Time slots"), t(`كل ${minutes(config.slot_minutes)}`, `Every ${minutes(config.slot_minutes)}`)),
+      line(t("الإيقاف المؤقت", "Paused until"), config.paused_until ? date(config.paused_until) : t("غير موقوف", "Not paused")));
+
+    // Fee and preparation
+    const money = card(t("الرسوم والتجهيز", "Fee and preparation"),
+      el("div", "big", fee(config.pickup_fee)),
+      el("p", "muted", t("رسوم الاستلام على كل طلب", "Pickup fee per order")),
+      line(t("مدة التجهيز", "Preparation time"), minutes(config.prep_minutes)));
+
+    // Contact
+    const mail = config.support_email ? el("a", "", config.support_email) : el("b", "", t("غير محدد", "Not set"));
+    if (config.support_email) mail.href = `mailto:${config.support_email}`;
+    const map = config.map_url ? el("a", "", t("فتح الخريطة", "Open map")) : el("b", "", t("غير محدد", "Not set"));
+    if (config.map_url) { map.href = config.map_url; map.target = "_blank"; map.rel = "noopener"; }
+    const pin = el("span", data.has_staff_pin ? "pill yes" : "pill no", data.has_staff_pin ? t("محفوظ", "Saved") : t("غير محدد", "Not set"));
+    const contact = card(t("التواصل", "Contact"),
+      line(t("البريد", "Email"), mail), line(t("الموقع", "Location"), map), line(t("رمز الموظفين", "Staff PIN"), pin));
+
+    // What customers see
+    const badge = el("div", `badge ${config.badge_style}`);
+    badge.style.background = config.badge_color;
+    badge.style.color = textOn(config.badge_color);
+    if (config.badge_style === "full") {
+      if (config.badge_image) { const img = el("img"); img.src = config.badge_image; img.alt = ""; badge.append(img); }
+      const text = el("div");
+      text.append(t("استلم طلبك من المتجر", "Pick up your order in store"),
+        el("small", "", t(`${fee(config.pickup_fee)} · جاهز خلال ${minutes(config.prep_minutes)}`, `${fee(config.pickup_fee)} · ready in ${minutes(config.prep_minutes)}`)));
+      badge.append(text);
+    } else {
+      badge.textContent = t(`استلام من المتجر · ${fee(config.pickup_fee)}`, `Store pickup · ${fee(config.pickup_fee)}`);
+    }
+    const preview = el("div", "preview");
+    preview.append(badge);
+    const note = (ar ? config.pickup_note.ar : config.pickup_note.en) || config.pickup_note.ar || config.pickup_note.en;
+    if (note) preview.append(el("p", "note", note));
+    const customer = card(t("كما يراها عميلك", "What customers see"), preview);
+
+    const grid = el("div", "grid");
+    grid.append(hours, money, contact, customer);
+    parts.push(grid);
+
+    if (data.updated_at) {
+      const when = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(data.updated_at));
+      parts.push(el("p", "muted", t(`آخر حفظ للإعدادات: ${when}`, `Settings last saved: ${when}`)));
+    }
+    page.replaceChildren(...parts);
+  }
+
+  function showProblem(title, text) {
+    const box = el("div", "notice warn");
+    box.append(el("b", "", title), text);
+    page.replaceChildren(box);
+  }
+
+  async function load(isRefresh) {
+    const res = await fetch("/api/pickup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    });
+    if (res.status === 401) {
+      // The short-lived token is no longer valid: ask Salla to reload the page with a fresh one
+      if (isRefresh) return embedded.auth.refresh();
+      throw new Error("Salla could not verify this page");
+    }
+    if (res.status === 404) {
+      return showProblem(t("التطبيق غير مربوط بمتجرك", "The app is not connected to your store"),
+        t("أعد تثبيت التطبيق من متجر التطبيقات ثم افتحه من جديد.", "Reinstall the app from the App Store, then open it again."));
+    }
+    if (!res.ok) throw new Error(`The server answered ${res.status}`);
+    render(await res.json());
+    if (isRefresh) embedded.ui.toast.success(t("تم التحديث", "Updated"));
+  }
+
+  embedded.nav.onActionClick(async (value) => {
+    if (value !== "refresh") return;
+    embedded.ui.loading.show();
+    try { await load(true); }
+    catch { embedded.ui.toast.error(t("تعذر التحديث", "Couldn't refresh")); }
+    finally { embedded.ui.loading.hide(); }
+  });
+
+  try {
+    if (!token) throw new Error("Open this page from the Salla dashboard");
+    await load(false);
+    embedded.ready(); // only now does the dashboard show your page
+  } catch (err) {
+    console.error(err);
+    embedded.destroy();
+  }
+</script>
+</body>
+</html>

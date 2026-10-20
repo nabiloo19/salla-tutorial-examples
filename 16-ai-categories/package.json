@@ -1,0 +1,19 @@
+{
+  "name": "ai-categories",
+  "version": "1.0.0",
+  "description": "A Salla app that sorts uncategorized products into categories with AI, after the merchant approves",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3": "^13.0.3",
+    "dotenv": "^18.0.8",
+    "express": "^5.3.0"
+  }
+}

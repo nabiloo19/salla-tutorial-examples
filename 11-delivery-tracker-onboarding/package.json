@@ -1,0 +1,19 @@
+{
+  "name": "delivery-tracker-onboarding",
+  "version": "1.0.0",
+  "description": "A three-step onboarding for a Salla app: connect the account, describe the business, choose notifications",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3": "^13.0.3",
+    "dotenv": "^18.0.8",
+    "express": "^5.3.0"
+  }
+}

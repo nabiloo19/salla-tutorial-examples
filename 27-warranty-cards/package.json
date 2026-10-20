@@ -1,0 +1,21 @@
+{
+  "name": "warranty-cards",
+  "version": "1.0.0",
+  "description": "Warranty Cards for Salla: every covered purchase gets a digital warranty card, and customers file claims from it",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.0.3",
+    "dotenv": "^18.0.8",
+    "express": "^5.3.0"
+  }
+}

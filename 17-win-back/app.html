@@ -1,0 +1,208 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Win Back</title>
+<style>
+  :root {
+    --primary: #004d5b; --accent: #73fcd7; --success: #00b259; --danger: #f5434a;
+    --bg: #f8f8f8; --surface: #fff; --border: #e5e7eb; --text: #1f2937; --muted: #6b7280; --soft: #f1f5f4;
+  }
+  [data-theme="dark"] {
+    --primary: #baefe3; --accent: #baefe3; --bg: #1d1e20; --surface: #26282b;
+    --border: #3a3d42; --text: #f3f4f6; --muted: #9ca3af; --soft: #2f3236;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 "PingARLT", "IBM Plex Sans Arabic", system-ui, sans-serif; }
+  .page { padding: 24px; max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+  .stat b { display: block; font-size: 24px; color: var(--primary); line-height: 1.2; }
+  .stat span { color: var(--muted); font-size: 13px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px 24px; display: grid; gap: 12px; }
+  .card.off { opacity: .55; }
+  .who { display: flex; align-items: center; gap: 12px; }
+  .who input { width: 18px; height: 18px; accent-color: var(--primary); flex: none; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 700;
+    background: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--primary); }
+  .who strong { display: block; font-size: 16px; color: var(--primary); }
+  .who span { color: var(--muted); font-size: 13px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 12px; padding: 2px 10px; border-radius: 999px; background: var(--soft); color: var(--text); border: 1px solid var(--border); }
+
+  .message { position: relative; display: block; }
+  .message svg { position: absolute; inset-block-start: 10px; inset-inline-end: 10px; width: 16px; height: 16px; color: var(--primary); opacity: .7; pointer-events: none; }
+  .message textarea { width: 100%; font: inherit; color: var(--text); background: var(--soft); resize: vertical; min-height: 84px;
+    border: 1px dashed color-mix(in srgb, var(--primary) 45%, transparent); border-radius: 8px; padding: 10px 12px; padding-inline-end: 34px; }
+  .message textarea:hover, .message textarea:focus { border-style: solid; border-color: var(--primary); outline: none; background: var(--surface); }
+  .meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+
+  .empty { text-align: center; padding: 48px 24px; display: block; }
+  .empty .icon { width: 56px; height: 56px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); font-size: 28px; }
+  .empty strong { display: block; font-size: 16px; margin-top: 12px; color: var(--primary); }
+  .empty span { color: var(--muted); }
+
+  .skeleton { height: 120px; border-radius: 8px; background: linear-gradient(90deg, var(--surface), var(--soft), var(--surface));
+    background-size: 200% 100%; animation: shimmer 1.2s infinite; border: 1px solid var(--border); }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  @media (max-width: 560px) { .stats { grid-template-columns: 1fr; } .page { padding: 16px; } }
+</style>
+</head>
+<body>
+<main class="page" id="page"></main>
+<script type="module">
+  import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk";
+
+  const { layout } = await embedded.init();
+  const root = document.documentElement;
+  root.lang = layout.locale;
+  root.dir = layout.dir;
+  root.dataset.theme = layout.theme || "light";
+  embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
+
+  const ar = layout.locale === "ar";
+  const t = (a, e) => (ar ? a : e);
+  embedded.page.setTitle(t("استعادة العملاء الغائبين", "Win back quiet customers"));
+
+  const token = embedded.auth.getToken();
+  const page = document.getElementById("page");
+  const PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+  let drafts = [];
+
+  async function post(url, body) {
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || url);
+    return r.json();
+  }
+
+  // Customer names, products and messages always go in as text, never as HTML
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function stat(id, value, label) {
+    const box = el("div", "stat");
+    const b = el("b", "", String(value));
+    b.id = id;
+    box.append(b, el("span", "", label));
+    return box;
+  }
+
+  function chosen() {
+    return [...page.querySelectorAll(".card")]
+      .filter((card) => card.querySelector(".who input").checked)
+      .map((card) => ({ id: Number(card.dataset.id), message: card.querySelector("textarea").value }));
+  }
+
+  function updateAction() {
+    const n = chosen().length;
+    const counter = document.getElementById("selected");
+    if (counter) counter.textContent = String(n);
+    if (n) embedded.nav.setAction({ title: t(`إرسال ${n} رسالة`, `Send ${n} emails`), value: "send", icon: "hgi hgi-stroke hgi-sent" });
+    else embedded.nav.clearAction();
+  }
+
+  function render() {
+    page.replaceChildren();
+    if (!drafts.length) {
+      const empty = el("div", "card empty");
+      empty.append(el("div", "icon", "✓"), el("strong", "", t("لا يوجد عملاء غائبون الآن", "No quiet customers right now")),
+        el("span", "", t("العميل الذي لم يطلب منذ 60 يوماً سيظهر هنا.", "Customers who haven't ordered for 60 days will show up here.")));
+      page.append(empty);
+      embedded.nav.clearAction();
+      return;
+    }
+
+    const stats = el("div", "stats");
+    stats.append(
+      stat("quiet", drafts.length, t("عميل غائب منذ 60 يوماً أو أكثر", "customers quiet for 60+ days")),
+      stat("drafted", drafts.length, t("رسالة كتبها الذكاء الاصطناعي", "messages drafted by AI")),
+      stat("selected", drafts.length, t("رسالة جاهزة للإرسال", "messages ready to send")),
+    );
+    page.append(stats, el("p", "hint", t("اقرأ كل رسالة وعدّلها كما تحب. ألغِ تحديد من لا تريد مراسلته، ثم اضغط إرسال في الأعلى.",
+      "Read and edit each message. Untick anyone you don't want to contact, then click Send at the top.")));
+
+    for (const d of drafts) {
+      const card = el("section", "card");
+      card.dataset.id = d.id;
+
+      const who = el("label", "who");
+      const box = el("input");
+      box.type = "checkbox";
+      box.checked = true;
+      box.addEventListener("change", () => { card.classList.toggle("off", !box.checked); updateAction(); });
+      const info = el("div");
+      info.append(el("strong", "", d.firstName || t("عميل", "Customer")),
+        el("span", "", t(`آخر طلب قبل ${d.days} يوماً`, `Last order ${d.days} days ago`)));
+      who.append(box, el("div", "avatar", (d.firstName || "?").trim().charAt(0)), info);
+
+      const chips = el("div", "chips");
+      for (const p of d.products || []) chips.append(el("span", "chip", p));
+
+      const message = el("label", "message");
+      message.title = t("اضغط لتعديل الرسالة", "Click to edit the message");
+      message.innerHTML = PENCIL;
+      const text = el("textarea");
+      text.value = d.message;
+      text.maxLength = 1000;
+      text.setAttribute("aria-label", t("نص الرسالة", "Message text"));
+      message.append(text);
+
+      const meta = el("div", "meta");
+      const count = el("span", "", `${text.value.length} / 1000`);
+      text.addEventListener("input", () => { count.textContent = `${text.value.length} / 1000`; });
+      meta.append(el("span", "", t("سترسل بالبريد مع اسم متجرك ورابطه", "Sent by email with your store's name and link")), count);
+
+      card.append(who, chips, message, meta);
+      page.append(card);
+    }
+    updateAction();
+  }
+
+  async function load() {
+    page.replaceChildren(...[1, 2].map(() => el("div", "skeleton")));
+    try {
+      ({ drafts } = await post("/api/quiet", { token }));
+      render();
+    } catch (err) {
+      page.replaceChildren();
+      embedded.ui.toast.error(String(err.message));
+    }
+  }
+
+  embedded.nav.onActionClick(async (value) => {
+    if (value !== "send") return;
+    const messages = chosen();
+    const { confirmed } = await embedded.ui.confirm({
+      title: t("إرسال الرسائل؟", "Send these messages?"),
+      message: t(`سيتم إرسال ${messages.length} رسالة بالبريد إلى عملائك.`, `${messages.length} emails will go to your customers.`),
+      confirmText: t("إرسال", "Send"),
+      cancelText: t("إلغاء", "Cancel"),
+    });
+    if (!confirmed) return;
+    embedded.ui.loading.show();
+    try {
+      const { sent } = await post("/api/send", { token, messages });
+      embedded.ui.toast.success(t(`تم إرسال ${sent} رسالة`, `${sent} emails sent`));
+      await load();
+    } catch (err) {
+      embedded.ui.toast.error(String(err.message));
+    } finally {
+      embedded.ui.loading.hide();
+    }
+  });
+
+  await load();
+  embedded.ready();
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+# Search Gaps (بحث بلا نتائج) for Salla
+
+Shows the merchant the words customers search for in the store and find nothing, grouped across spellings, so they know what to stock next. A "Check catalog" action marks a gap as covered once a product matches.
+
+It is also a complete example of **tracking customer activity with e-commerce events**: an App Function on `products.searched` (Cloud Mode) sends empty searches to your server, and a snippet adds the browser side.
+
+## What you need
+
+- Node.js 22 or later
+- A Salla Partners account with a demo store
+- A public HTTPS address for your computer while you test, for example `cloudflared tunnel --protocol http2 --url http://localhost:3000`
+
+## Set up the app in the Partners Portal
+
+1. Create an app (type: General app).
+2. **App Scope**: Products `read` (Basic Information `read` is there by default).
+3. **App Keys**: keep **Easy Mode**.
+4. **Webhooks**: URL `https://YOUR-ADDRESS/webhooks/salla`, security strategy **Signature**. Copy the Webhook Secret. No store events needed.
+5. **App Settings**: one field `sync_secret`: text, format password, not public, not required. Your server fills it in.
+6. **Embedded Pages**: a page with the route `search-gaps` and the URL `https://YOUR-ADDRESS/app`, as the default page.
+7. **App Functions**: add `function.ts` on **products.searched**. Replace `YOUR_SERVER` in it with your address.
+8. **App Snippets**: add `snippet.js`.
+
+## Run it
+
+```bash
+npm install
+cp .env.example .env   # then fill in the values
+npm start
+```
+
+The server listens on port 3000 (change it with `PORT`) and keeps its data in `search-gaps.db`.
+
+## Test it
+
+1. Install the app on your demo store. Your server writes the store's `sync_secret`.
+2. On the store, search for something you don't sell, a few times.
+3. Open the app in the dashboard: the search shows under its group with a count.
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `function.ts` | App Function on products.searched: sends empty searches to your server |
+| `snippet.js` | The browser side and a custom event for analytics tools |
+| `server.js` | Install, the searches endpoint and the dashboard API |
+| `public/app.html` | The merchant's page inside the Salla dashboard |

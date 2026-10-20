@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>بطاقة الضمان</title>
+<style>
+  :root {
+    --bg: #f4f6f7; --surface: #fff; --text: #1f2a2c; --muted: #6b7778; --border: #e4e7e8;
+    --brand: #004d5b; --ok: #16794c; --ok-bg: #e6f4ec; --warn: #9a6200; --warn-bg: #fdf3e1; --bad: #b42318; --bad-bg: #fdecea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111416; --surface: #1b2023; --text: #eef1f2; --muted: #9aa5a8; --border: #2c3438;
+      --brand: #5cc2b3; --ok: #4cc38a; --ok-bg: #133024; --warn: #f0b44c; --warn-bg: #33270f; --bad: #ff7b72; --bad-bg: #3a1714; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+  main { max-width: 480px; margin: 0 auto; padding: 20px 16px 40px; display: grid; gap: 16px; }
+  .card { background: linear-gradient(135deg, #004d5b, #0b7a6c); color: #fff; border-radius: 18px; padding: 20px; display: grid; gap: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.15); }
+  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .85rem; opacity: .9; }
+  .chip { font-size: .75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.2); }
+  .product { display: flex; gap: 12px; align-items: center; }
+  .product img, .product .ph { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; background: rgba(255,255,255,.18); flex: none; }
+  .product h1 { font-size: 1.1rem; margin: 0; }
+  .product p { margin: 0; font-size: .85rem; opacity: .85; }
+  .bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,.25); overflow: hidden; }
+  .bar span { display: block; height: 100%; background: #fff; }
+  .dates { display: flex; justify-content: space-between; font-size: .8rem; opacity: .9; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: grid; gap: 12px; }
+  .panel h2 { font-size: 1rem; margin: 0; }
+  label { display: grid; gap: 6px; font-size: .85rem; color: var(--muted); }
+  textarea, input { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; width: 100%; }
+  textarea { min-height: 110px; resize: vertical; }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 12px; background: var(--brand); color: #fff; cursor: pointer; }
+  @media (prefers-color-scheme: dark) { button { color: #0b1a1c; } }
+  button:disabled { opacity: .6; cursor: default; }
+  .note { font-size: .85rem; padding: 10px 12px; border-radius: 10px; }
+  .note.ok { background: var(--ok-bg); color: var(--ok); }
+  .note.warn { background: var(--warn-bg); color: var(--warn); }
+  .note.bad { background: var(--bad-bg); color: var(--bad); }
+  .claim { border-top: 1px solid var(--border); padding-top: 10px; display: grid; gap: 4px; font-size: .9rem; }
+  .claim:first-of-type { border-top: 0; padding-top: 0; }
+  .claim small { color: var(--muted); }
+  .status { font-weight: 700; }
+  .status.open { color: var(--warn); } .status.approved { color: var(--ok); } .status.rejected { color: var(--bad); }
+  .error { color: var(--bad); font-size: .85rem; }
+  .center { text-align: center; color: var(--muted); padding: 40px 0; }
+</style>
+</head>
+<body>
+<main id="root"><p class="center">جارٍ التحميل…</p></main>
+<script>
+  const code = location.pathname.split("/").pop();
+  const root = document.getElementById("root");
+  const day = (iso) => new Date(iso).toLocaleDateString("ar-SA-u-ca-gregory", { year: "numeric", month: "long", day: "numeric" });
+  const STATUS = { open: "قيد المراجعة", approved: "مقبول", rejected: "مرفوض" };
+  const FIX = { repair: "سنصلح المنتج", replace: "سنستبدل المنتج" };
+
+  // Every value from the server is set with textContent, never as HTML.
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function render(w) {
+    root.replaceChildren();
+
+    const card = el("section", "card");
+    const top = el("div", "card-top");
+    top.append(el("span", "", w.store || "بطاقة الضمان"),
+      el("span", "chip", { active: "ساري", expired: "منتهي", void: "ملغى بعد الاسترجاع" }[w.state]));
+    const product = el("div", "product");
+    if (w.product.image) { const img = el("img"); img.src = w.product.image; img.alt = ""; product.append(img); }
+    else product.append(el("div", "ph"));
+    const info = el("div");
+    info.append(el("h1", "", w.product.name), el("p", "", (w.owner ? "باسم " + w.owner + " · " : "") + "طلب رقم " + w.order_id));
+    product.append(info);
+    const total = new Date(w.ends_at) - new Date(w.starts_at);
+    const left = Math.max(0, Math.min(1, (new Date(w.ends_at) - Date.now()) / total));
+    const bar = el("div", "bar"); const fill = el("span"); fill.style.width = (w.state === "active" ? left * 100 : 0) + "%"; bar.append(fill);
+    const dates = el("div", "dates");
+    dates.append(el("span", "", "من " + day(w.starts_at)), el("span", "", "حتى " + day(w.ends_at)));
+    card.append(top, product, bar, dates);
+    root.append(card);
+
+    if (w.claims.length) {
+      const list = el("section", "panel");
+      list.append(el("h2", "", "طلبات الضمان"));
+      for (const c of w.claims) {
+        const row = el("div", "claim");
+        row.append(el("span", "status " + c.status, STATUS[c.status] + (c.resolution ? ": " + FIX[c.resolution] : "")),
+          el("span", "", c.problem));
+        if (c.reply) row.append(el("small", "", "رد المتجر: " + c.reply));
+        row.append(el("small", "", day(c.created_at.replace(" ", "T") + "Z")));
+        list.append(row);
+      }
+      root.append(list);
+    }
+
+    if (w.state === "expired") root.append(el("p", "note warn", "انتهت مدة الضمان لهذا المنتج."));
+    else if (w.state === "void") root.append(el("p", "note bad", "أُلغي الضمان لأن المنتج استُرجع."));
+    else if (w.claims.some((c) => c.status === "open")) root.append(el("p", "note ok", "استلمنا طلبك، وسيرد عليك المتجر قريبًا."));
+    else root.append(claimForm());
+  }
+
+  function claimForm() {
+    const form = el("form", "panel");
+    form.append(el("h2", "", "تقديم طلب ضمان"));
+    const pl = el("label", "", "ما المشكلة؟"); const problem = el("textarea"); problem.required = true; problem.maxLength = 1000;
+    problem.placeholder = "مثال: الجهاز لا يشحن منذ يومين"; pl.append(problem);
+    const phl = el("label", "", "رقم جوال للتواصل"); const phone = el("input"); phone.type = "tel"; phone.required = true;
+    phone.placeholder = "05xxxxxxxx"; phone.inputMode = "tel"; phl.append(phone);
+    const error = el("p", "error"); error.hidden = true;
+    const send = el("button", "", "إرسال الطلب"); send.type = "submit";
+    form.append(pl, phl, error, send);
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      error.hidden = true; send.disabled = true;
+      // "٠٥٥..." typed on an Arabic keyboard becomes "055..."
+      const digits = phone.value.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+      try {
+        const r = await fetch("/api/cards/" + encodeURIComponent(code) + "/claims", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ problem: problem.value, phone: digits }),
+        });
+        const body = await r.json();
+        if (!r.ok) throw new Error({ problem: "اكتب المشكلة في 10 أحرف على الأقل.", phone: "اكتب رقم جوال صحيح.",
+          claim_open: "لديك طلب قيد المراجعة.", expired: "انتهت مدة الضمان.", void: "أُلغي الضمان." }[body.error] || "تعذر الإرسال، حاول مرة أخرى.");
+        render(body);
+      } catch (err) {
+        error.textContent = err.message; error.hidden = false; send.disabled = false;
+      }
+    });
+    return form;
+  }
+
+  fetch("/api/cards/" + encodeURIComponent(code))
+    .then((r) => (r.ok ? r.json() : Promise.reject()))
+    .then(render)
+    .catch(() => { root.replaceChildren(el("p", "center", "لم نجد بطاقة الضمان. تأكد من الرابط في رسالتك.")); });
+</script>
+</body>
+</html>

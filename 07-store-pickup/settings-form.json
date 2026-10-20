@@ -1,0 +1,35 @@
+[
+  {"id": "pickup_enabled", "type": "boolean", "format": "checkbox", "label": "تفعيل الاستلام من المتجر", "value": true, "required": false, "public": true},
+  {"id": "pickup_note", "type": "string", "format": "textarea", "label": "تعليمات الاستلام للعميل", "multilanguage": true, "value": "", "required": false, "maxLength": 500, "public": true},
+  {"id": "support_email", "type": "string", "format": "email", "label": "بريد التواصل لطلبات الاستلام", "value": "", "required": true, "public": false},
+  {"id": "map_url", "type": "string", "format": "url", "label": "رابط موقع المتجر على الخريطة", "value": "", "required": false, "public": true},
+  {"id": "staff_pin", "type": "string", "format": "password", "label": "رمز الموظفين لتأكيد التسليم", "value": "", "required": false, "public": false},
+  {"id": "prep_minutes", "type": "number", "format": "integer", "label": "مدة تجهيز الطلب بالدقائق", "value": 30, "minimum": 5, "maximum": 240, "step": 5, "required": true, "public": true},
+  {"id": "pickup_fee", "type": "number", "format": "float", "inputType": "number", "label": "رسوم الاستلام بالريال", "value": 0, "minimum": 0, "maximum": 100, "step": 0.5, "required": true, "public": true},
+  {"id": "opens_at", "type": "string", "format": "time", "label": "يبدأ الاستلام الساعة", "value": "09:00", "required": true, "public": true},
+  {"id": "closes_at", "type": "string", "format": "time", "label": "ينتهي الاستلام الساعة", "value": "22:00", "required": true, "public": true},
+  {"id": "paused_until", "type": "string", "format": "date", "label": "إيقاف الاستلام مؤقتا حتى", "required": false, "public": true},
+  {"id": "pickup_days", "type": "items", "format": "checkbox-list", "label": "أيام الاستلام", "multichoice": true, "value": ["sun", "mon", "tue", "wed", "thu"], "required": true, "public": true,
+    "options": [
+      {"key": "sun", "value": "sun", "label": "الأحد"},
+      {"key": "mon", "value": "mon", "label": "الإثنين"},
+      {"key": "tue", "value": "tue", "label": "الثلاثاء"},
+      {"key": "wed", "value": "wed", "label": "الأربعاء"},
+      {"key": "thu", "value": "thu", "label": "الخميس"},
+      {"key": "fri", "value": "fri", "label": "الجمعة"},
+      {"key": "sat", "value": "sat", "label": "السبت"}
+    ]},
+  {"id": "slot_minutes", "type": "items", "format": "radio-list", "label": "طول فترة الاستلام", "value": "30", "required": true, "public": true,
+    "options": [
+      {"key": "15", "value": "15", "label": "15 دقيقة"},
+      {"key": "30", "value": "30", "label": "30 دقيقة"},
+      {"key": "60", "value": "60", "label": "ساعة"}
+    ]},
+  {"id": "badge_style", "type": "items", "format": "dropdown-list", "label": "شكل شارة الاستلام", "source": "Manual", "multichoice": false, "searchable": false, "value": "compact", "selected": [{"key": "compact", "value": "compact", "label": "مختصر"}], "required": true, "public": true,
+    "options": [
+      {"key": "compact", "value": "compact", "label": "مختصر"},
+      {"key": "full", "value": "full", "label": "كامل"}
+    ]},
+  {"id": "badge_color", "type": "string", "format": "color", "label": "لون شارة الاستلام", "value": "#004d5b", "required": true, "public": true},
+  {"id": "badge_image", "type": "string", "format": "image", "label": "صورة المتجر أو الفرع", "value": "", "required": false, "public": true}
+]

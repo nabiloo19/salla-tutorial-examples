@@ -1,0 +1,324 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIP Club</title>
+<style>
+  :root {
+    --primary: #004d5b; --success: #00b259; --danger: #f5434a; --warning: #d97706; --gold: #a87a06;
+    --bg: #f8f8f8; --surface: #fff; --border: #e5e7eb; --text: #1f2937; --muted: #6b7280; --soft: #f1f5f4;
+  }
+  [data-theme="dark"] {
+    --primary: #baefe3; --gold: #e6c25a; --bg: #1d1e20; --surface: #26282b;
+    --border: #3a3d42; --text: #f3f4f6; --muted: #9ca3af; --soft: #2f3236;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 "PingARLT", "IBM Plex Sans Arabic", system-ui, sans-serif; }
+  .page { padding: 24px; max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+  .stat b { display: block; font-size: 24px; line-height: 1.2; color: var(--primary); }
+  .stat.warning b { color: var(--warning); }
+  .stat span { color: var(--muted); font-size: 13px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .pad { padding: 16px 20px; display: grid; gap: 12px; }
+  .title { font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .offer { display: flex; gap: 14px; align-items: center; }
+  .crown { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 22px;
+    color: var(--gold); background: color-mix(in srgb, var(--gold) 15%, transparent); }
+  .code { font-family: ui-monospace, monospace; font-weight: 700; letter-spacing: .06em; padding: 2px 8px; border-radius: 4px; background: var(--soft); }
+  .notice { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 14px 16px; border-radius: 8px;
+    background: color-mix(in srgb, var(--warning) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent); }
+  .row { display: flex; align-items: flex-start; gap: 12px; padding: 14px 20px; }
+  .row + .row { border-block-start: 1px solid var(--border); }
+  .info { min-width: 0; flex: 1; display: grid; gap: 4px; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .meta { color: var(--muted); font-size: 13px; }
+  a.tel { color: var(--primary); }
+  .badge { flex: none; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; background: var(--soft); color: var(--muted); }
+  .badge.good { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+  .badge.warn { background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning); }
+  .badge.bad { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn { font: inherit; font-size: 13px; font-weight: 600; border-radius: 6px; padding: 7px 14px; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--surface); }
+  .btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .form .wide { grid-column: 1 / -1; }
+  .field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .field input { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; width: 100%; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--text); }
+  .results { display: grid; gap: 4px; }
+  .pick { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font: inherit; color: var(--text); text-align: start; }
+  .pick[aria-pressed="true"] { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+  .pick img, .pick .ph { width: 32px; height: 32px; border-radius: 4px; object-fit: cover; background: var(--soft); }
+  .empty { text-align: center; padding: 36px 20px; color: var(--muted); }
+  .empty strong { display: block; font-size: 16px; margin-bottom: 4px; color: var(--primary); }
+  @media (max-width: 600px) {
+    .page { padding: 16px; } .row { padding: 12px 16px; } .pad { padding: 14px 16px; }
+    .stats { gap: 8px; } .stat { padding: 10px; } .stat b { font-size: 20px; } .form { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page"></main>
+<script type="module">
+  import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk@0.2.6";
+
+  const { layout } = await embedded.init();
+  const root = document.documentElement;
+  root.lang = layout.locale;
+  root.dir = layout.dir;
+  root.dataset.theme = layout.theme || "light";
+  embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
+
+  const ar = layout.locale === "ar";
+  const t = (a, e) => (ar ? a : e);
+  embedded.page.setTitle(t("نادي VIP", "VIP Club"));
+  embedded.nav.setAction({ title: t("تحديث", "Refresh"), value: "refresh", icon: "hgi hgi-stroke hgi-refresh" });
+
+  const page = document.getElementById("page");
+  const day = (s) => new Date(s).toLocaleDateString(ar ? "ar-SA-u-ca-gregory-nu-latn" : "en-GB", { year: "numeric", month: "short", day: "numeric" });
+  const money = (n) => `${Number(n).toLocaleString("en-US")} ${t("ر.س", "SAR")}`;
+  let data = null;
+  let editing = false;
+
+  // Names come from customers: always text, never HTML.
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  const ERRORS = {
+    bad_code: t("الكود من 3 إلى 12 حرفًا إنجليزيًا أو رقمًا", "The code is 3 to 12 letters or digits"),
+    bad_values: t("تحقق من القيم", "Check the values"),
+    no_benefit: t("اختر خصمًا أو شحنًا مجانيًا على الأقل", "Pick a discount or free shipping"),
+    salla_unavailable: t("رفضت سلة الطلب، تحقق من الكود (قد يكون مستخدمًا) وحاول مرة أخرى", "Salla refused it. The code may be taken. Try again"),
+  };
+
+  // The dashboard token lives about 5 minutes. Our server checks it with Salla on every call.
+  async function api(method, path, body) {
+    const res = await fetch("/api/merchant" + path, {
+      method,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${embedded.auth.getToken()}` },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (res.status === 401) {
+      embedded.auth.refresh(); // Salla reloads this page with a fresh token
+      throw new Error(t("انتهت الجلسة، نحدّث الصفحة", "Session ended, reloading"));
+    }
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(ERRORS[out.error] || t("حدث خطأ، حاول مرة أخرى", "Something went wrong, try again"));
+    return out;
+  }
+
+  function stat(value, label, tone) {
+    const box = el("div", tone ? `stat ${tone}` : "stat");
+    box.append(el("b", "", String(value)), el("span", "", label));
+    return box;
+  }
+
+  // ---------- the offer: product, benefits, code ----------
+
+  function setupCard() {
+    const c = data.club;
+    const card = el("section", "card");
+    const pad = el("div", "pad");
+    pad.append(el("div", "title", c ? t("تعديل النادي", "Edit the club") : t("أطلق نادي VIP", "Launch your VIP Club")),
+      el("div", "meta", t("أنشئ منتجًا باسم «عضوية نادي VIP» وسعره هو الاشتراك الشهري، ثم اختره هنا. نصنع لك مجموعة عملاء للأعضاء وكوبونًا لا يعمل إلا لهم.",
+        "Create a product such as \"VIP Club membership\" priced at the monthly fee, then pick it here. We make a customer group for members and a coupon that only works for them.")));
+    const form = el("div", "form");
+    let chosen = c ? { id: c.product_id, name: c.product_name, price: c.price } : null;
+
+    const search = el("input");
+    search.placeholder = c ? c.product_name : t("ابحث عن منتج العضوية", "Search for the membership product");
+    const results = el("div", "results wide");
+    let timer;
+    search.oninput = () => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        try {
+          const list = await api("GET", `/products?q=${encodeURIComponent(search.value)}`);
+          const draw = () => results.replaceChildren(...list.map((p) => {
+            const b = el("button", "pick");
+            b.type = "button";
+            b.setAttribute("aria-pressed", String(chosen?.id === p.id));
+            if (p.image) { const img = el("img"); img.src = p.image; img.alt = ""; b.append(img); } else b.append(el("span", "ph"));
+            b.append(el("span", "", `${p.name} · ${money(p.price)} ${t("شهريًا", "a month")}`));
+            b.onclick = () => { chosen = p; draw(); };
+            return b;
+          }));
+          draw();
+        } catch (err) { embedded.ui.toast.error(err.message); }
+      }, 300);
+    };
+    const field = (label, input, wide) => {
+      const f = el("label", wide ? "field wide" : "field");
+      f.append(el("span", "", label), input);
+      form.append(f);
+      return input;
+    };
+    field(t("منتج العضوية", "Membership product"), search, true);
+    form.append(results);
+    const num = (v) => { const i = el("input"); i.type = "number"; i.value = v; return i; };
+    const discount = field(t("خصم الأعضاء %", "Member discount %"), num(c?.discount ?? 10));
+    const max = field(t("أقصى خصم للطلب (ر.س)", "Most off one order (SAR)"), num(c?.max_discount ?? 200));
+    const code = el("input");
+    code.value = c?.code ?? "VIP";
+    code.dir = "ltr";
+    field(t("كود الأعضاء", "Members' code"), code);
+    const ship = el("input");
+    ship.type = "checkbox";
+    ship.checked = c ? Boolean(c.free_shipping) : true;
+    const shipLabel = el("label", "check wide");
+    shipLabel.append(ship, el("span", "", t("شحن مجاني للأعضاء", "Free shipping for members")));
+    form.append(shipLabel);
+    pad.append(form);
+
+    const save = el("button", "btn primary", c ? t("احفظ", "Save") : t("أطلق النادي", "Launch the club"));
+    save.onclick = async () => {
+      if (!chosen) return embedded.ui.toast.error(t("اختر منتج العضوية", "Pick the membership product"));
+      save.disabled = true;
+      try {
+        data = await api("POST", "/club", { product_id: chosen.id, discount: Number(discount.value), max_discount: Number(max.value), code: code.value, free_shipping: ship.checked });
+        editing = false;
+        render();
+        embedded.ui.toast.success(c ? t("حُفظ النادي", "Saved") : t("أُطلق النادي. منتج العضوية صار اشتراكًا شهريًا في متجرك.", "The club is live. The membership product is now a monthly subscription."));
+      } catch (err) {
+        embedded.ui.toast.error(err.message);
+        save.disabled = false;
+      }
+    };
+    const actions = el("div", "actions");
+    actions.append(save);
+    if (c) {
+      const cancel = el("button", "btn", t("إلغاء", "Cancel"));
+      cancel.onclick = () => { editing = false; render(); };
+      actions.append(cancel);
+    }
+    pad.append(actions);
+    card.append(pad);
+    return card;
+  }
+
+  function offerCard() {
+    const c = data.club;
+    const card = el("section", "card");
+    const pad = el("div", "pad");
+    const offer = el("div", "offer");
+    const text = el("div", "info");
+    const perks = [c.discount ? t(`خصم ${c.discount}% حتى ${money(c.max_discount)}`, `${c.discount}% off, up to ${money(c.max_discount)}`) : null,
+      c.free_shipping ? t("شحن مجاني", "free shipping") : null].filter(Boolean).join(t(" و", " and "));
+    const codeLine = el("div", "meta");
+    codeLine.append(t("كود الأعضاء: ", "Members' code: "), el("span", "code", c.code), t(" يعمل لأعضاء النادي فقط", " works for members only"));
+    text.append(el("div", "name", `${c.product_name} · ${money(c.price)} ${t("شهريًا", "a month")}`), el("div", "meta", perks), codeLine);
+    offer.append(el("span", "crown", "♛"), text);
+    const edit = el("button", "btn", t("تعديل", "Edit"));
+    edit.onclick = () => { editing = true; render(); };
+    offer.append(edit);
+    pad.append(offer);
+    card.append(pad);
+    return card;
+  }
+
+  // ---------- members ----------
+
+  const GRACE = 3 * 864e5;
+  function memberState(m) {
+    if (m.status === "active" && m.last_charge === "unknown") return ["warn", t("نتحقق من التجديد", "Checking renewal")];
+    if (m.status === "active") return ["good", t("عضو · حتى ", "Member · until ") + day(m.valid_till)];
+    if (m.status === "failed") return ["bad", t("فشل التجديد · المزايا حتى ", "Renewal failed · benefits until ") + day(Date.parse(m.valid_till) + GRACE)];
+    if (m.status === "cancelled") return ["warn", t("ألغى · المزايا حتى ", "Cancelled · benefits until ") + day(m.valid_till)];
+    return ["", t("انتهت العضوية", "Ended")];
+  }
+
+  function memberRow(m) {
+    const row = el("div", "row");
+    const info = el("div", "info");
+    const [tone, label] = memberState(m);
+    const head = el("div", "head");
+    head.append(el("div", "name", m.name || t("عميل", "Customer")), el("span", `badge ${tone}`, label));
+    info.append(head, el("div", "meta", `${t("انضم", "Joined")} ${day(m.joined_at)} · ${money(m.amount ?? 0)} ${t("شهريًا", "a month")}`));
+    if (m.mobile) {
+      const tel = el("a", "tel meta", m.mobile);
+      tel.href = "tel:" + m.mobile;
+      tel.dir = "ltr";
+      info.append(tel);
+    }
+    if (m.status === "active" || m.status === "failed") {
+      const actions = el("div", "actions");
+      const cancel = el("button", "btn danger", t("إلغاء العضوية", "Cancel membership"));
+      cancel.onclick = async () => {
+        const { confirmed } = await embedded.ui.confirm({
+          title: t("إلغاء عضوية " + (m.name || ""), "Cancel this membership?"),
+          message: t("لن يُخصم منه مرة أخرى. تبقى المزايا حتى نهاية الشهر المدفوع، ولا يمكن إعادة تفعيل هذا الاشتراك.", "No more charges. Benefits stay until the paid month ends. This subscription can't be restarted."),
+          confirmText: t("إلغاء العضوية", "Cancel membership"), cancelText: t("تراجع", "Keep"), variant: "danger",
+        });
+        if (!confirmed) return;
+        cancel.disabled = true;
+        try { data = await api("POST", `/members/${m.subscription_id}/cancel`); render(); embedded.ui.toast.success(t("أُلغيت العضوية", "Membership cancelled")); }
+        catch (err) { embedded.ui.toast.error(err.message); cancel.disabled = false; }
+      };
+      actions.append(cancel);
+      info.append(actions);
+    }
+    row.append(info);
+    return row;
+  }
+
+  function render() {
+    const parts = [];
+    if (!data.recurring_on) {
+      const notice = el("div", "notice");
+      notice.append(el("span", "", t("الدفع المتكرر غير مفعّل في متجرك بعد. بدونه لا يمكن بيع العضوية الشهرية.", "Recurring Payments isn't on in your store yet. The monthly membership needs it.")));
+      const on = el("button", "btn primary", t("فعّل الدفع المتكرر", "Turn it on"));
+      on.onclick = async () => {
+        on.disabled = true;
+        try { data = await api("POST", "/recurring"); render(); } catch (err) { embedded.ui.toast.error(err.message); on.disabled = false; }
+      };
+      notice.append(on);
+      parts.push(notice);
+    }
+    if (!data.club || editing) {
+      parts.push(setupCard());
+    } else {
+      const active = data.members.filter((m) => m.status === "active").length;
+      const trouble = data.members.filter((m) => m.status === "failed" || m.last_charge === "unknown").length;
+      const stats = el("div", "stats");
+      stats.append(stat(active, t("عضو فعّال", "Active members")), stat(money(data.monthly), t("دخل شهري متكرر", "Monthly recurring")),
+        stat(trouble, t("مشاكل في التجديد", "Renewal problems"), trouble ? "warning" : ""));
+      parts.push(stats, offerCard());
+      const card = el("section", "card");
+      const pad = el("div", "pad");
+      pad.append(el("div", "title", t("الأعضاء", "Members")));
+      card.append(pad);
+      if (data.members.length) card.append(...data.members.map(memberRow));
+      else card.append(el("div", "empty", t("عندما يشترك أول عميل من صفحة منتج العضوية، يظهر هنا.", "When the first customer joins from the membership product, they show here.")));
+      parts.push(card);
+    }
+    page.replaceChildren(...parts);
+  }
+
+  async function load(manual) {
+    data = await api("GET", "/status");
+    render();
+    if (manual) embedded.ui.toast.success(t("تم التحديث", "Updated"));
+  }
+
+  embedded.nav.onActionClick((value) => { if (value === "refresh") load(true).catch((err) => embedded.ui.toast.error(err.message)); });
+
+  try {
+    await load();
+  } catch (err) {
+    page.replaceChildren(el("div", "empty", err.message));
+  }
+  embedded.ready();
+</script>
+</body>
+</html>

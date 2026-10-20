@@ -1,0 +1,321 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raffle Drop</title>
+<style>
+  :root {
+    --primary: #004d5b; --success: #00b259; --danger: #f5434a; --warning: #d97706;
+    --bg: #f8f8f8; --surface: #fff; --border: #e5e7eb; --text: #1f2937; --muted: #6b7280; --soft: #f1f5f4;
+  }
+  [data-theme="dark"] {
+    --primary: #baefe3; --bg: #1d1e20; --surface: #26282b;
+    --border: #3a3d42; --text: #f3f4f6; --muted: #9ca3af; --soft: #2f3236;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 "PingARLT", "IBM Plex Sans Arabic", system-ui, sans-serif; }
+  .page { padding: 24px; max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .pad { padding: 16px 20px; display: grid; gap: 10px; }
+  .title { font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .meter { height: 10px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+  .meter span { display: block; height: 100%; background: var(--primary); border-radius: inherit; }
+  .meter.warn span { background: var(--warning); }
+  .meter.full span { background: var(--danger); }
+  .big { font-size: 22px; font-weight: 700; color: var(--primary); }
+  .note { padding: 10px 12px; border-radius: 6px; font-size: 13px; }
+  .note.warn { background: color-mix(in srgb, var(--warning) 12%, transparent); color: var(--warning); }
+  .note.full { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .stat { background: var(--soft); border-radius: 8px; padding: 12px; }
+  .stat b { display: block; font-size: 20px; color: var(--primary); }
+  .stat span { color: var(--muted); font-size: 12px; }
+  .prize { display: flex; gap: 12px; align-items: center; }
+  .prize .icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 22px;
+    background: color-mix(in srgb, var(--primary) 12%, transparent); }
+  .winner { border: 2px solid var(--success); border-radius: 8px; padding: 14px 16px; display: grid; gap: 4px;
+    background: color-mix(in srgb, var(--success) 8%, var(--surface)); }
+  .winner b { font-size: 18px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 20px; }
+  .row + .row { border-block-start: 1px solid var(--border); }
+  .row .grow { flex: 1; min-width: 0; }
+  .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge { flex: none; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--soft); color: var(--muted); white-space: nowrap; }
+  .badge.good { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+  .badge.bad { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn { font: inherit; font-size: 13px; font-weight: 600; border-radius: 6px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--surface); }
+  .btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form .wide { grid-column: 1 / -1; }
+  .field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .field input { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; width: 100%; }
+  a.tel { color: var(--primary); }
+  .empty { text-align: center; padding: 28px 16px; color: var(--muted); }
+  @media (max-width: 560px) { .page { padding: 16px; } .pad { padding: 14px 16px; } .row { padding: 10px 16px; } .stats { gap: 8px; } .form { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main class="page" id="page"></main>
+<script type="module">
+  import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk@0.2.6";
+
+  const { layout } = await embedded.init();
+  const root = document.documentElement;
+  root.lang = layout.locale;
+  root.dir = layout.dir;
+  root.dataset.theme = layout.theme || "light";
+  embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
+
+  const ar = layout.locale === "ar";
+  const t = (a, e) => (ar ? a : e);
+  embedded.page.setTitle(t("السحب على الجوائز", "Raffle Drop"));
+  embedded.nav.setAction({ title: t("تحديث", "Refresh"), value: "refresh", icon: "hgi hgi-stroke hgi-refresh" });
+
+  const page = document.getElementById("page");
+  const day = (s) => new Date(s.length === 10 ? s + "T12:00:00Z" : s)
+    .toLocaleDateString(ar ? "ar-SA-u-ca-gregory-nu-latn" : "en-GB", { year: "numeric", month: "short", day: "numeric" });
+  const when = (s) => new Date(s).toLocaleString(ar ? "ar-SA-u-ca-gregory-nu-latn" : "en-GB", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  let data = null;
+
+  // Names and phone numbers come from customers, so they always go in as text, never as HTML.
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  const ERRORS = {
+    quota_used: t("استخدمت كل سحوبات باقتك لهذه الفترة", "You've used every draw in your plan for this period"),
+    no_plan: t("اشتراكك في التطبيق غير فعّال", "Your subscription isn't active"),
+    no_entries: t("لا يوجد مشاركون بعد", "No entries yet"),
+    already_open: t("لديك سحب مفتوح، أغلقه أولًا", "You already have an open raffle"),
+    bad_text: t("اكتب عنوان السحب والجائزة", "Add a title and a prize"),
+    bad_amount: t("المبلغ لكل فرصة غير صحيح", "Check the amount per chance"),
+    bad_end: t("اختر موعد انتهاء خلال 3 أشهر", "Pick an end within 3 months"),
+  };
+
+  // The dashboard token lives about 5 minutes. Our server checks it with Salla on every call.
+  async function api(method, path, body) {
+    const res = await fetch("/api/merchant" + path, {
+      method,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${embedded.auth.getToken()}` },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (res.status === 401) {
+      embedded.auth.refresh(); // Salla reloads this page with a fresh token
+      throw new Error(t("انتهت الجلسة، نحدّث الصفحة", "Session ended, reloading"));
+    }
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(ERRORS[out.error] || t("حدث خطأ، حاول مرة أخرى", "Something went wrong, try again"));
+    return out;
+  }
+
+  // ---------- the quota: the lesson of this page, in the merchant's words ----------
+
+  const PLAN = { trial: t("التجربة المجانية", "Free trial"), basic: t("الباقة الأساسية", "Basic plan"), pro: t("الباقة الاحترافية", "Pro plan") };
+
+  function quotaCard(q) {
+    const card = el("section", "card");
+    const pad = el("div", "pad");
+    const title = el("div", "title");
+    title.append(el("span", "", t("سحوباتك هذه الفترة", "Your draws this period")), el("span", "badge", q.plan ? PLAN[q.plan] : t("غير مشترك", "Not subscribed")));
+    pad.append(title);
+    const level = q.left === 0 ? "full" : q.warn ? "warn" : "";
+    pad.append(el("div", "big", t(`${q.used} من ${q.limit}`, `${q.used} of ${q.limit}`)));
+    const meter = el("div", `meter ${level}`);
+    const fill = el("span");
+    fill.style.width = q.limit ? `${Math.min(100, (q.used / q.limit) * 100)}%` : "0";
+    meter.append(fill);
+    pad.append(meter);
+    const renews = q.end_date ? t(`تتجدد السحوبات مع تجديد باقتك في ${day(q.end_date)}`, `Draws reset when your plan renews on ${day(q.end_date)}`) : t("تبدأ الفترة من بداية الشهر", "The period starts on the 1st of the month");
+    pad.append(el("div", "meta", t(`بدأت الفترة في ${day(q.period_start)}. `, `Period started ${day(q.period_start)}. `) + renews));
+    if (!q.plan) pad.append(el("div", "note full", t("اشترك في باقة من صفحة التطبيق في متجر التطبيقات لتبدأ السحوبات. لا يظهر الإعلان في متجرك بدون باقة.", "Subscribe from the app's page in the App Store to run draws. The banner doesn't show without a plan.")));
+    else if (q.left === 0) pad.append(el("div", "note full", q.plan === "pro"
+      ? t("استخدمت كل سحوبات هذه الفترة. تستمر المشاركات في الدخول، واسحب عند تجديد باقتك.", "You've used every draw this period. Entries keep coming in. Draw when your plan renews.")
+      : t("استخدمت كل سحوبات هذه الفترة. الباقة الاحترافية فيها 8 سحوبات كل شهر.", "You've used every draw this period. The Pro plan has 8 draws a month.")));
+    else if (q.warn) pad.append(el("div", "note warn", t(`بقي لك ${q.left} من ${q.limit}. خطط لسحوباتك القادمة.`, `${q.left} of ${q.limit} left. Plan your next draws.`)));
+    card.append(pad);
+    return card;
+  }
+
+  // ---------- the raffle ----------
+
+  function stat(value, label) {
+    const box = el("div", "stat");
+    box.append(el("b", "", String(value)), el("span", "", label));
+    return box;
+  }
+
+  const fullName = (x) => `${x.first_name || ""} ${x.last_name || ""}`.trim() || t("عميل", "Customer");
+
+  function winnerBox(d) {
+    const box = el("div", "winner");
+    box.append(el("span", "meta", t("الفائز", "Winner")), el("b", "", fullName(d)));
+    if (d.mobile) {
+      const tel = el("a", "tel", d.mobile);
+      tel.href = "tel:" + d.mobile;
+      tel.dir = "ltr";
+      box.append(tel);
+    }
+    box.append(el("span", "meta", t(`طلب ${d.order_id} · الرقم المسحوب ${d.ticket + 1} من ${d.total_chances} فرصة · ${when(d.drawn_at)}`,
+      `Order ${d.order_id} · ticket ${d.ticket + 1} of ${d.total_chances} chances · ${when(d.drawn_at)}`)));
+    if (d.void) box.append(el("span", "badge bad", t("أُلغي الطلب بعد السحب", "Order cancelled after the draw")));
+    return box;
+  }
+
+  async function draw(r, again) {
+    const { confirmed } = await embedded.ui.confirm({
+      title: again ? t("سحب فائز جديد؟", "Draw a new winner?") : t("اسحب الفائز الآن؟", "Draw the winner now?"),
+      message: t(`يستخدم سحبًا واحدًا من باقتك (بقي ${data.quota.left}).`, `This uses one draw from your plan (${data.quota.left} left).`) +
+        (again ? t(" الفائز السابق لا يدخل السحب مرة أخرى.", " The previous winner is left out.") : ""),
+      confirmText: t("اسحب", "Draw"), cancelText: t("تراجع", "Cancel"),
+    });
+    if (!confirmed) return;
+    try {
+      const res = await api("POST", `/raffles/${r.id}/draw`);
+      data = res.status;
+      render();
+      embedded.ui.toast.success(t(`الفائز: ${fullName(res.winner)}`, `Winner: ${fullName(res.winner)}`));
+    } catch (err) {
+      embedded.ui.toast.error(err.message);
+    }
+  }
+
+  function raffleCard() {
+    const r = data.raffle;
+    const card = el("section", "card");
+    const pad = el("div", "pad");
+    const prize = el("div", "prize");
+    const info = el("div");
+    info.append(el("div", "name", r.title), el("div", "meta", t("الجائزة: ", "Prize: ") + r.prize));
+    prize.append(el("span", "icon", "🎁"), info);
+    pad.append(prize);
+    const ended = new Date(r.ends_at) < new Date();
+    const stats = el("div", "stats");
+    stats.append(stat(data.totals.orders, t("طلب مشارك", "Orders entered")), stat(data.totals.chances, t("فرصة", "Chances")),
+      stat(ended ? t("انتهى", "Ended") : day(r.ends_at), t("آخر موعد للدخول", "Entries close")));
+    pad.append(stats);
+    pad.append(el("div", "meta", t(`كل ${r.every_amount} ر.س في الطلب = فرصة واحدة`, `Every ${r.every_amount} SAR in an order = one chance`)));
+
+    const mine = data.draws.filter((d) => d.raffle_id === r.id);
+    if (mine.length) pad.append(winnerBox(mine[0]));
+
+    const actions = el("div", "actions");
+    const go = el("button", "btn primary", mine.length ? t("اسحب فائزًا آخر", "Draw another winner") : t("اسحب الفائز", "Draw the winner"));
+    go.disabled = data.quota.left < 1 || !data.totals.chances;
+    go.onclick = () => draw(r, mine.length > 0);
+    actions.append(go);
+    const close = el("button", "btn danger", mine.length ? t("إنهاء السحب", "Finish") : t("إلغاء السحب", "Cancel raffle"));
+    close.onclick = async () => {
+      const { confirmed } = await embedded.ui.confirm({
+        title: t("إنهاء هذا السحب؟", "Finish this raffle?"), message: t("يختفي الإعلان من متجرك ويمكنك بدء سحب جديد.", "The banner leaves your store and you can start a new raffle."),
+        confirmText: t("إنهاء", "Finish"), cancelText: t("تراجع", "Cancel"), variant: "danger",
+      });
+      if (!confirmed) return;
+      try { data = await api("POST", `/raffles/${r.id}/close`); render(); } catch (err) { embedded.ui.toast.error(err.message); }
+    };
+    actions.append(close);
+    pad.append(actions);
+    card.append(pad);
+
+    if (data.entries.length) {
+      for (const e of data.entries.slice(0, 20)) {
+        const row = el("div", "row");
+        const grow = el("div", "grow");
+        grow.append(el("div", "name", fullName(e)), el("div", "meta", t(`طلب ${e.order_id}`, `Order ${e.order_id}`)));
+        row.append(grow, el("span", e.void ? "badge bad" : "badge good", e.void ? t("ملغى", "Void") : t(`${e.chances} فرص`, `${e.chances} chances`)));
+        card.append(row);
+      }
+    } else {
+      card.append(el("div", "empty", t("كل طلب جديد يدخل السحب تلقائيًا ويظهر هنا.", "Every new order enters automatically and shows here.")));
+    }
+    return card;
+  }
+
+  function createCard() {
+    const card = el("section", "card");
+    const pad = el("div", "pad");
+    pad.append(el("div", "title", t("ابدأ سحبًا جديدًا", "Start a new raffle")),
+      el("div", "meta", t("يظهر إعلان السحب في متجرك، وكل طلب يدخل تلقائيًا حسب قيمته.", "A banner shows in your store, and every order enters by its value.")));
+    const form = el("div", "form");
+    const input = (label, type, value, wide) => {
+      const f = el("label", wide ? "field wide" : "field");
+      const i = el("input");
+      i.type = type;
+      if (value !== undefined) i.value = value;
+      f.append(el("span", "", label), i);
+      form.append(f);
+      return i;
+    };
+    const title = input(t("عنوان السحب", "Title"), "text", t("سحب نهاية الشهر", "End of month draw"), true);
+    const prize = input(t("الجائزة", "Prize"), "text", "", true);
+    prize.placeholder = t("مثال: بطاقة هدية 500 ر.س", "e.g. A 500 SAR gift card");
+    const every = input(t("كل كم ريال = فرصة", "SAR per chance"), "number", "100");
+    const ends = input(t("آخر موعد للدخول", "Entries close"), "date", new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10));
+    pad.append(form);
+    const start = el("button", "btn primary", t("ابدأ السحب", "Start the raffle"));
+    start.disabled = !data.quota.plan;
+    start.onclick = async () => {
+      start.disabled = true;
+      try {
+        data = await api("POST", "/raffles", { title: title.value, prize: prize.value, every_amount: Number(every.value),
+          ends_at: `${ends.value}T23:59:59+03:00` }); // the end of that day, Saudi time
+        render();
+        embedded.ui.toast.success(t("بدأ السحب وظهر الإعلان في متجرك", "The raffle is on, and the banner is in your store"));
+      } catch (err) {
+        embedded.ui.toast.error(err.message);
+        start.disabled = false;
+      }
+    };
+    const actions = el("div", "actions");
+    actions.append(start);
+    pad.append(actions);
+    card.append(pad);
+    return card;
+  }
+
+  function historyCard() {
+    const card = el("section", "card");
+    const pad = el("div", "pad");
+    pad.append(el("div", "title", t("السحوبات السابقة", "Past draws")));
+    card.append(pad);
+    for (const d of data.draws) {
+      const row = el("div", "row");
+      const grow = el("div", "grow");
+      grow.append(el("div", "name", fullName(d)), el("div", "meta", `${d.title} · ${d.prize} · ${when(d.drawn_at)}`));
+      row.append(grow);
+      card.append(row);
+    }
+    return card;
+  }
+
+  function render() {
+    const parts = [quotaCard(data.quota), data.raffle ? raffleCard() : createCard()];
+    if (data.draws.length) parts.push(historyCard());
+    page.replaceChildren(...parts);
+  }
+
+  async function load(manual) {
+    data = await api("GET", "/status");
+    render();
+    if (manual) embedded.ui.toast.success(t("تم التحديث", "Updated"));
+  }
+
+  embedded.nav.onActionClick((value) => { if (value === "refresh") load(true).catch((err) => embedded.ui.toast.error(err.message)); });
+
+  try {
+    await load();
+  } catch (err) {
+    page.replaceChildren(el("div", "empty", err.message));
+  }
+  embedded.ready();
+</script>
+</body>
+</html>

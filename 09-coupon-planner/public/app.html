@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coupon Planner</title>
+<style>
+  :root {
+    --primary: #004d5b; --accent: #73fcd7; --success: #00b259; --danger: #f5434a; --warning: #d97706;
+    --bg: #f8f8f8; --surface: #fff; --border: #e5e7eb; --text: #1f2937; --muted: #6b7280; --soft: #f1f5f4;
+    color-scheme: light;
+  }
+  [data-theme="dark"] {
+    --primary: #baefe3; --accent: #baefe3; --bg: #1d1e20; --surface: #26282b;
+    --border: #3a3d42; --text: #f3f4f6; --muted: #9ca3af; --soft: #2f3236;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 "PingARLT", "IBM Plex Sans Arabic", system-ui, sans-serif; }
+  .page { padding: 24px; max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+  .stat b { display: block; font-size: 24px; line-height: 1.2; color: var(--primary); }
+  .stat.success b { color: var(--success); }
+  .stat.warning b { color: var(--warning); }
+  .stat span { color: var(--muted); font-size: 13px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .card-header { padding: 16px 24px; border-block-end: 1px solid var(--border); }
+  .card-title { margin: 0; font-size: 16px; font-weight: 600; color: var(--primary); }
+  .card-hint { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .card-body { padding: 24px; display: grid; gap: 20px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 24px; }
+  .row + .row { border-block-start: 1px solid var(--border); }
+  .date { flex: none; width: 48px; border-radius: 6px; background: var(--soft); text-align: center; padding: 4px 0; }
+  .date b { display: block; font-size: 18px; line-height: 1.2; color: var(--primary); }
+  .date span { display: block; font-size: 11px; color: var(--muted); }
+  .info { min-width: 0; flex: 1; }
+  .name { font-weight: 600; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; padding: 1px 6px; border-radius: 4px;
+    background: var(--soft); border: 1px solid var(--border); direction: ltr; unicode-bidi: isolate; }
+  .badge { flex: none; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .badge.active { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+  .badge.upcoming { background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning); }
+  .badge.ended, .badge.paused { background: var(--soft); color: var(--muted); }
+  .uses { flex: none; text-align: center; min-width: 56px; }
+  .uses b { display: block; font-size: 16px; }
+  .uses span { font-size: 11px; color: var(--muted); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 6px; font: inherit;
+    font-size: 13px; font-weight: 500; cursor: pointer; background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); white-space: nowrap; }
+  .btn:hover { border-color: var(--primary); }
+  .btn.danger { color: var(--danger); }
+  .btn.danger:hover { border-color: var(--danger); }
+  .btn:focus-visible, input:focus-visible, .choice input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .empty { text-align: center; padding: 40px 24px; }
+  .empty strong { display: block; font-size: 16px; color: var(--primary); }
+  .empty span { color: var(--muted); }
+  .day { padding: 12px 24px; }
+  .day + .day { border-block-start: 1px solid var(--border); }
+  .day h3 { margin: 0 0 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .event { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 2px 0; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .dot.starts { background: var(--success); }
+  .dot.ends { background: var(--danger); }
+  label.field { display: grid; gap: 6px; font-weight: 600; }
+  label.field small, .group-label small { font-weight: 400; color: var(--muted); font-size: 13px; }
+  .group-label { font-weight: 600; margin-block-end: 8px; }
+  input[type="text"], input[type="number"], input[type="date"] { font: inherit; color: var(--text); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; width: 100%; min-width: 0; }
+  input[type="text"] { text-transform: uppercase; direction: ltr; text-align: end; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+  .choice input { position: absolute; opacity: 0; pointer-events: none; }
+  .choice span { display: inline-block; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border);
+    cursor: pointer; background: var(--surface); }
+  .choice input:checked + span { border-color: var(--primary); color: var(--primary); font-weight: 600;
+    background: color-mix(in srgb, var(--accent) 22%, transparent); }
+  .note { margin: 0; padding: 10px 14px; border-radius: 6px; font-size: 13px;
+    background: color-mix(in srgb, var(--warning) 10%, transparent); border-inline-start: 3px solid var(--warning); }
+  .note[hidden] { display: none; }
+  [hidden] { display: none !important; }
+  @media (max-width: 560px) {
+    .page { padding: 16px; }
+    .stats, .grid-2 { grid-template-columns: 1fr; }
+    .row { padding: 12px 16px; flex-wrap: wrap; }
+    .row .info { flex-basis: calc(100% - 60px); }
+    .card-header, .day { padding-inline: 16px; }
+    .card-body { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<main class="page" id="view" aria-live="polite"></main>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

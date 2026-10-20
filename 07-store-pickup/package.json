@@ -1,0 +1,20 @@
+{
+  "name": "store-pickup",
+  "version": "1.0.0",
+  "description": "Store Pickup: a Salla app whose settings form uses every core field type, with a pickup settings check page",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.0.3",
+    "dotenv": "^18.0.8",
+    "express": "^5.3.0"
+  }
+}

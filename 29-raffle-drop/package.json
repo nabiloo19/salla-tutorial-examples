@@ -1,0 +1,19 @@
+{
+  "name": "raffle-drop",
+  "version": "1.0.0",
+  "description": "Raffle Drop for Salla: orders earn entries, the merchant draws a fair winner, and each plan allows a number of draws a month",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.0.3",
+    "dotenv": "^18.0.8",
+    "express": "^5.3.0"
+  }
+}

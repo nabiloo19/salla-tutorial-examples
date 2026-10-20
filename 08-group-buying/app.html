@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الشراء الجماعي</title>
+<style>
+  :root {
+    --primary: #004d5b; --accent: #73fcd7; --success: #00b259; --danger: #f5434a; --warning: #b45309;
+    --bg: #f8f8f8; --surface: #fff; --border: #e5e7eb; --text: #1f2937; --muted: #6b7280; --soft: #f1f5f4;
+    --on-primary: #fff;
+  }
+  [data-theme="dark"] {
+    --primary: #baefe3; --accent: #baefe3; --warning: #f59e0b; --bg: #1d1e20; --surface: #26282b;
+    --border: #3a3d42; --text: #f3f4f6; --muted: #9ca3af; --soft: #2f3236; --on-primary: #1d1e20;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 "PingARLT", "IBM Plex Sans Arabic", system-ui, sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  .page { padding: 24px; max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+  .stat b { display: block; font-size: 24px; line-height: 1.2; color: var(--primary); }
+  .stat.success b { color: var(--success); }
+  .stat span { color: var(--muted); font-size: 13px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .card-header { padding: 16px 24px; border-block-end: 1px solid var(--border); display: flex; align-items: center;
+    justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .card-title { margin: 0; font-size: 16px; color: var(--primary); }
+  .row { display: flex; align-items: center; gap: 12px; padding: 16px 24px; }
+  .row + .row { border-block-start: 1px solid var(--border); }
+  .thumb { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; flex: none; background: var(--soft);
+    display: grid; place-items: center; color: var(--muted); }
+  .info { min-width: 0; flex: 1; display: grid; gap: 4px; }
+  .name { font-weight: 600; overflow-wrap: anywhere; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .price { color: var(--success); font-weight: 700; }
+  .old { color: var(--muted); text-decoration: line-through; font-size: 13px; }
+  .seats { display: flex; gap: 4px; flex-wrap: wrap; }
+  .seat { width: 22px; height: 22px; border-radius: 50%; border: 2px dashed var(--border); display: grid; place-items: center;
+    font-size: 11px; font-weight: 700; }
+  .seat.full { border: 0; background: var(--primary); color: var(--on-primary); }
+  .seat.done { border: 0; background: var(--success); color: #fff; }
+  .badge { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; white-space: nowrap; flex: none; }
+  .badge.open { background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning); }
+  .badge.completed { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+  .badge.expired { background: var(--soft); color: var(--muted); }
+  .tabs { display: flex; gap: 4px; background: var(--soft); padding: 4px; border-radius: 8px; }
+  .tab { border: 0; background: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; color: var(--muted); font-weight: 600; font-size: 13px; }
+  .tab[aria-selected="true"] { background: var(--surface); color: var(--primary); box-shadow: 0 1px 2px rgb(0 0 0 / 8%); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 18px; border-radius: 6px;
+    font-weight: 600; cursor: pointer; border: 1px solid transparent; }
+  .btn-primary { background: var(--primary); color: var(--on-primary); }
+  .btn-secondary { background: var(--surface); border-color: var(--border); }
+  .btn-danger { background: var(--surface); border-color: color-mix(in srgb, var(--danger) 40%, transparent); color: var(--danger); }
+  .btn-small { padding: 0 12px; height: 34px; font-size: 13px; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  :is(input, select, button, a):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .form { padding: 24px; display: grid; gap: 20px; }
+  .field { display: grid; gap: 6px; }
+  .field > label, .field > .label { font-size: 13px; font-weight: 600; }
+  .field input, .field select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+  .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .results { border: 1px solid var(--border); border-radius: 8px; max-height: 240px; overflow: auto; }
+  .result { display: flex; align-items: center; gap: 12px; padding: 8px 12px; width: 100%; border: 0; background: none;
+    cursor: pointer; text-align: start; }
+  .result + .result { border-block-start: 1px solid var(--border); }
+  .result:hover, .result[aria-pressed="true"] { background: var(--soft); }
+  .result .thumb { width: 36px; height: 36px; }
+  .segmented { display: flex; gap: 8px; flex-wrap: wrap; }
+  .segmented label { flex: 1; min-width: 90px; position: relative; }
+  .segmented input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .segmented span { display: block; text-align: center; padding: 9px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+  .segmented input:checked + span { border-color: var(--primary); color: var(--primary); font-weight: 700;
+    background: color-mix(in srgb, var(--primary) 8%, transparent); }
+  .segmented input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .preview { background: var(--soft); border-radius: 8px; padding: 12px 16px; display: grid; gap: 4px; }
+  .preview strong { color: var(--primary); }
+  .hint { color: var(--muted); font-size: 13px; margin: 0; }
+  .buttons { display: flex; gap: 8px; }
+  .empty { text-align: center; padding: 48px 24px; display: grid; gap: 8px; justify-items: center; }
+  .empty .icon { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); }
+  .empty strong { font-size: 16px; color: var(--primary); }
+  .empty span { color: var(--muted); max-width: 440px; }
+  .empty.small { padding: 32px 24px; }
+  .empty.error .icon { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+  @media (max-width: 640px) {
+    .page { padding: 16px; }
+    .stats { grid-template-columns: 1fr 1fr; }
+    .row, .card-header { padding: 14px 16px; flex-wrap: wrap; }
+    .fields { grid-template-columns: 1fr; }
+    .form { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page"></main>
+<script type="module">
+  import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk@0.2.6";
+
+  const { layout } = await embedded.init();
+  const root = document.documentElement;
+  root.lang = layout.locale;
+  root.dir = layout.dir;
+  root.dataset.theme = layout.theme || "light";
+  embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
+
+  const ar = layout.locale === "ar";
+  const t = (a, e) => (ar ? a : e);
+  embedded.page.setTitle(t("الشراء الجماعي", "Group Buying"));
+
+  const page = document.getElementById("page");
+  let session = null; // our own session, kept in memory only
+  let data = { deals: [], groups: [] };
+  let tab = "open";
+
+  // ---------- sign in: Salla token -> our backend -> our session ----------
+
+  // sessionStorage can be blocked inside an iframe, so never let it break the page.
+  const memory = {
+    get: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } },
+    set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} },
+    remove: (k) => { try { sessionStorage.removeItem(k); } catch {} },
+  };
+
+  // Ask Salla for a fresh token, but only once in 30 seconds, so a token that can
+  // never pass doesn't reload the page forever.
+  function refreshToken() {
+    const last = Number(memory.get("group-buying:refreshed") || 0);
+    if (Date.now() - last < 30_000) return false;
+    memory.set("group-buying:refreshed", String(Date.now()));
+    embedded.auth.refresh(); // Salla reloads this page with a new token
+    return true;
+  }
+
+  function cannotSignIn(message) {
+    showMessage("error", t("تعذر التحقق من هويتك", "We couldn't verify you"), message);
+    embedded.destroy(); // nothing we can fix from here: close the app cleanly
+  }
+
+  async function signIn() {
+    const token = embedded.auth.getToken();
+    if (!token) return cannotSignIn(t("افتح التطبيق من لوحة تحكم متجرك في سلة.", "Open the app from your Salla dashboard."));
+
+    const res = await fetch("/api/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    });
+    if (res.status === 401) {
+      if (refreshToken()) return false;
+      return cannotSignIn(t("أغلق التطبيق وافتحه من جديد.", "Close the app and open it again."));
+    }
+    if (!res.ok) throw new Error(t("الخادم لا يستجيب الآن", "The server isn't answering right now"));
+    ({ session } = await res.json());
+    return true;
+  }
+
+  // Every API call sends our session. A 401 means it ended: keep the form, get a fresh token.
+  const RELOADING = new Error("reloading");
+  async function api(method, path, body) {
+    const res = await fetch(path, {
+      method,
+      headers: { Authorization: `Bearer ${session}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (res.status === 401) {
+      keepDraft();
+      if (refreshToken()) throw RELOADING;
+      cannotSignIn(t("انتهت الجلسة. أغلق التطبيق وافتحه من جديد.", "Your session ended. Close the app and open it again."));
+      throw RELOADING;
+    }
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(ERRORS[json.error] || t("لم يتم الحفظ، حاول مرة أخرى", "Not saved, please try again"));
+    return json;
+  }
+
+  const ERRORS = {
+    deal_exists: t("هذا المنتج عليه عرض جماعي يعمل الآن.", "This product already has a live group deal."),
+    price_not_lower: t("سعر المجموعة يجب أن يكون أقل من السعر الحالي.", "The group price must be lower than the current price."),
+    store_not_connected: t("لم يصلنا ربط متجرك بعد. أعد تثبيت التطبيق.", "Your store isn't connected yet. Reinstall the app."),
+  };
+
+  // ---------- small helpers ----------
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text; // text from Salla or the merchant always goes in as text, never as HTML
+    return n;
+  }
+
+  const ICONS = {
+    users: '<path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M18 14a6 6 0 0 1 4 7"/>',
+    box: '<path d="M3 7l9-4 9 4v10l-9 4-9-4V7Z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+    alert: '<path d="M12 8v5M12 16.5v.5M10.3 3.9L2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  };
+  function icon(name, size = 18) {
+    const span = el("span");
+    span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+    return span.firstChild;
+  }
+
+  const money = (n) => `${Number(n).toLocaleString("en", { maximumFractionDigits: 2 })} ${t("ر.س", "SAR")}`;
+
+  function thumb(src) {
+    const box = el("div", "thumb");
+    box.append(icon("box"));
+    if (!src) return box;
+    const img = el("img", "thumb");
+    img.alt = "";
+    img.onerror = () => img.replaceWith(box); // a broken image falls back to the box icon
+    img.src = src;
+    return img;
+  }
+
+  function timeLeft(endsAt) {
+    const mins = Math.max(0, Math.round((endsAt - Date.now()) / 60_000));
+    if (mins < 60) return t(`باقي ${mins} دقيقة`, `${mins} min left`);
+    const h = Math.floor(mins / 60);
+    return t(`باقي ${h} ساعة`, `${h} h left`);
+  }
+
+  // ---------- views ----------
+
+  function showMessage(kind, title, text, button) {
+    const box = el("div", `card empty ${kind}`);
+    box.append(el("div", "icon"));
+    box.firstChild.append(icon(kind === "error" ? "alert" : "users", 26));
+    box.append(el("strong", "", title), el("span", "", text));
+    if (button) box.append(button);
+    page.replaceChildren(box);
+  }
+
+  function stat(value, label, tone) {
+    const box = el("div", tone ? `stat ${tone}` : "stat");
+    box.append(el("b", "", String(value)), el("span", "", label));
+    return box;
+  }
+
+  function dealRow(d) {
+    const row = el("div", "row");
+    const info = el("div", "info");
+    const prices = el("div");
+    prices.append(el("span", "price", money(d.group_price)), " ", el("span", "old", money(d.regular_price)));
+    info.append(el("div", "name", d.product_name), prices,
+      el("div", "meta", t(`${d.group_size} أشخاص خلال ${d.hours} ساعة`, `${d.group_size} people within ${d.hours} hours`)));
+    const stop = el("button", "btn btn-danger btn-small", t("إيقاف العرض", "Stop deal"));
+    stop.type = "button";
+    stop.onclick = () => stopDeal(d);
+    row.append(thumb(d.product_image), info, stop);
+    return row;
+  }
+
+  const STATUS = {
+    open: () => t("مفتوحة", "Open"),
+    completed: () => t("اكتملت", "Completed"),
+    expired: () => t("انتهى وقتها", "Expired"),
+  };
+
+  function groupRow(g) {
+    const row = el("div", "row");
+    const info = el("div", "info");
+    const seats = el("div", "seats");
+    seats.setAttribute("aria-label", t(`${g.members.length} من ${g.group_size}`, `${g.members.length} of ${g.group_size}`));
+    for (let i = 0; i < g.group_size; i++) {
+      const m = g.members[i];
+      const seat = el("span", m ? (g.status === "completed" ? "seat done" : "seat full") : "seat", m ? (m.first_name || "؟").charAt(0) : "");
+      if (m) seat.title = m.first_name;
+      seats.append(seat);
+    }
+    let meta;
+    if (g.status === "open") meta = t(`${g.members.length} من ${g.group_size} · ${timeLeft(g.ends_at)}`, `${g.members.length} of ${g.group_size} · ${timeLeft(g.ends_at)}`);
+    else if (g.status === "completed") {
+      const sent = g.members.filter((m) => m.has_coupon).length;
+      meta = t(`كوبونات الأعضاء: ${sent} من ${g.members.length}`, `Member coupons: ${sent} of ${g.members.length}`);
+    } else meta = t(`انضم ${g.members.length} من ${g.group_size}، ولم يُخصم أي مبلغ من أحد`, `${g.members.length} of ${g.group_size} joined. Nobody paid anything.`);
+    info.append(el("div", "name", g.product_name), seats, el("div", "meta", meta));
+    row.append(info, el("span", `badge ${g.status}`, STATUS[g.status]()));
+    return row;
+  }
+
+  function showDashboard() {
+    embedded.nav.setAction({ title: t("عرض جديد", "New deal"), value: "new", icon: "hgi hgi-stroke hgi-add-01" });
+
+    if (!data.deals.length && !data.groups.length) {
+      const add = el("button", "btn btn-primary", t("أنشئ أول عرض جماعي", "Create your first group deal"));
+      add.onclick = () => showForm();
+      return showMessage("", t("خلّ عملاءك يجيبون أصدقاءهم", "Let your customers bring their friends"),
+        t("اختر منتجاً وحدد سعراً أقل للمجموعة. يبدأ العميل مجموعة من صفحة المنتج ويشاركها على واتساب، وإذا اكتمل العدد في الوقت يحصل الجميع على سعر المجموعة.",
+          "Pick a product and a lower group price. A customer starts a group on the product page and shares it on WhatsApp. If it fills in time, everyone gets the group price."), add);
+    }
+
+    const done = data.groups.filter((g) => g.status === "completed");
+    const stats = el("div", "stats");
+    stats.append(
+      stat(data.deals.length, t("عرض يعمل الآن", "live deals")),
+      stat(data.groups.filter((g) => g.status === "open").length, t("مجموعة مفتوحة", "open groups")),
+      stat(done.length, t("مجموعة اكتملت", "completed groups"), "success"),
+      stat(done.reduce((n, g) => n + g.members.length, 0), t("عميل اشترى بسعر المجموعة", "customers got the group price"), "success"),
+    );
+
+    const deals = el("section", "card");
+    const dh = el("div", "card-header");
+    dh.append(el("h2", "card-title", t("العروض الحالية", "Live deals")));
+    deals.append(dh);
+    if (data.deals.length) deals.append(...data.deals.map(dealRow));
+    else {
+      const none = el("div", "empty small");
+      none.append(el("span", "", t("لا يوجد عرض يعمل الآن. المجموعات المفتوحة تكمل وقتها.", "No live deal. Open groups still run until their time ends.")));
+      deals.append(none);
+    }
+
+    const groups = el("section", "card");
+    const gh = el("div", "card-header");
+    const tabs = el("div", "tabs");
+    tabs.setAttribute("role", "tablist");
+    for (const key of ["open", "completed", "expired"]) {
+      const b = el("button", "tab", `${STATUS[key]()} (${data.groups.filter((g) => g.status === key).length})`);
+      b.type = "button";
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", String(tab === key));
+      b.onclick = () => { tab = key; showDashboard(); };
+      tabs.append(b);
+    }
+    gh.append(el("h2", "card-title", t("المجموعات", "Groups")), tabs);
+    groups.append(gh);
+    const list = data.groups.filter((g) => g.status === tab);
+    if (list.length) groups.append(...list.map(groupRow));
+    else {
+      const none = el("div", "empty small");
+      none.append(el("span", "", t("لا توجد مجموعات هنا بعد.", "No groups here yet.")));
+      groups.append(none);
+    }
+
+    page.replaceChildren(stats, deals, groups);
+  }
+
+  function showForm(draft = {}) {
+    embedded.nav.clearAction();
+    let product = draft.product || null;
+    const form = el("form", "card form");
+    form.append(el("h2", "card-title", t("عرض جماعي جديد", "New group deal")));
+
+    // Product picker: search the store's products through our backend.
+    const pick = el("div", "field");
+    const label = el("label", "", t("المنتج", "Product"));
+    label.htmlFor = "q";
+    const q = el("input");
+    q.id = "q";
+    q.type = "search";
+    q.placeholder = t("ابحث باسم المنتج", "Search by product name");
+    const results = el("div", "results");
+    results.hidden = true;
+    pick.append(label, q, results);
+
+    async function search() {
+      try {
+        const items = await api("GET", `/api/merchant/products?q=${encodeURIComponent(q.value.trim())}`);
+        results.hidden = false;
+        results.replaceChildren(...(items.length ? items.map((p) => {
+          const b = el("button", "result");
+          b.type = "button";
+          b.setAttribute("aria-pressed", String(product?.id === p.id));
+          const text = el("div", "info");
+          text.append(el("div", "name", p.name), el("div", "meta", money(p.price)));
+          b.append(thumb(p.image), text);
+          b.onclick = () => { product = p; q.value = p.name; results.hidden = true; update(); };
+          return b;
+        }) : [el("div", "empty small", t("لا يوجد منتج بهذا الاسم.", "No product matches."))]));
+      } catch (err) {
+        if (err !== RELOADING) embedded.ui.toast.error(err.message);
+      }
+    }
+    let timer;
+    q.oninput = () => { product = null; update(); clearTimeout(timer); timer = setTimeout(search, 300); };
+    q.onfocus = () => { if (!product) search(); };
+
+    const fields = el("div", "fields");
+    const sizeBox = el("div", "field");
+    const sizeLabel = el("label", "", t("عدد أفراد المجموعة", "Group size"));
+    sizeLabel.htmlFor = "size";
+    const size = el("select");
+    size.id = "size";
+    for (let n = 2; n <= 10; n++) size.append(new Option(t(`${n} أشخاص`, `${n} people`), n));
+    size.value = draft.group_size || 5;
+    sizeBox.append(sizeLabel, size);
+
+    const priceBox = el("div", "field");
+    const priceLabel = el("label", "", t("سعر المجموعة للقطعة (ر.س)", "Group price per item (SAR)"));
+    priceLabel.htmlFor = "price";
+    const price = el("input");
+    price.id = "price";
+    price.type = "number";
+    price.min = "1";
+    price.step = "0.01";
+    price.required = true;
+    price.inputMode = "decimal";
+    price.value = draft.group_price || "";
+    priceBox.append(priceLabel, price);
+    fields.append(sizeBox, priceBox);
+
+    const hoursBox = el("div", "field");
+    hoursBox.append(el("span", "label", t("مدة المجموعة", "Time to fill")));
+    const seg = el("div", "segmented");
+    for (const h of [24, 48, 72]) {
+      const lab = el("label");
+      const r = el("input");
+      r.type = "radio";
+      r.name = "hours";
+      r.value = h;
+      r.checked = Number(draft.hours || 48) === h;
+      lab.append(r, el("span", "", t(`${h} ساعة`, `${h} hours`)));
+      seg.append(lab);
+    }
+    hoursBox.append(seg);
+
+    const preview = el("div", "preview");
+    const save = el("button", "btn btn-primary", t("ابدأ العرض", "Start deal"));
+    save.type = "submit";
+    const cancel = el("button", "btn btn-secondary", t("إلغاء", "Cancel"));
+    cancel.type = "button";
+    cancel.onclick = () => { memory.remove("group-buying:draft"); showDashboard(); };
+    const buttons = el("div", "buttons");
+    buttons.append(save, cancel);
+
+    function update() {
+      const p = Number(price.value);
+      if (!product) {
+        preview.replaceChildren(el("span", "hint", t("اختر منتجاً لترى كيف سيظهر العرض.", "Pick a product to preview the deal.")));
+      } else if (!(p > 0) || p >= product.price) {
+        preview.replaceChildren(el("span", "hint", t(`السعر الحالي ${money(product.price)}. اكتب سعراً أقل منه.`, `Current price ${money(product.price)}. Enter a lower price.`)));
+      } else {
+        const off = Math.round((1 - p / product.price) * 100);
+        const hours = form.elements.hours.value;
+        const title = el("strong", "", t(`${size.value} أشخاص يشترون معاً بسعر ${money(p)} بدل ${money(product.price)} (خصم ${off}%)`,
+          `${size.value} people buy together at ${money(p)} instead of ${money(product.price)} (${off}% off)`));
+        preview.replaceChildren(title, el("span", "hint", t(`إذا لم يكتمل العدد خلال ${hours} ساعة تنتهي المجموعة ولا يدفع أحد شيئاً.`,
+          `If it doesn't fill within ${hours} hours, the group ends and nobody pays anything.`)));
+      }
+      save.disabled = !product || !(p > 0) || p >= product.price;
+    }
+    form.oninput = update;
+
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      save.disabled = true;
+      try {
+        await api("POST", "/api/merchant/deals", {
+          product_id: product.id, group_size: Number(size.value), group_price: Number(price.value), hours: Number(form.elements.hours.value),
+        });
+        memory.remove("group-buying:draft");
+        await load();
+        tab = "open";
+        showDashboard();
+        embedded.ui.toast.success(t("بدأ العرض. سيظهر على صفحة المنتج الآن.", "Deal started. It shows on the product page now."));
+      } catch (err) {
+        if (err !== RELOADING) embedded.ui.toast.error(err.message);
+        save.disabled = false;
+      }
+    };
+
+    form.append(pick, fields, hoursBox, preview, buttons);
+    form.keepDraft = () => ({ product, group_size: size.value, group_price: price.value, hours: form.elements.hours.value });
+    if (product) q.value = product.name;
+    update();
+    page.replaceChildren(form);
+    q.focus();
+  }
+
+  // If the session ends while the merchant is typing, keep what they typed for after the reload.
+  function keepDraft() {
+    const form = page.querySelector("form");
+    if (form?.keepDraft) memory.set("group-buying:draft", JSON.stringify(form.keepDraft()));
+  }
+
+  // ---------- actions ----------
+
+  async function load() {
+    data = await api("GET", "/api/merchant/overview");
+  }
+
+  async function stopDeal(d) {
+    const { confirmed } = await embedded.ui.confirm({
+      title: t("إيقاف العرض؟", "Stop this deal?"),
+      message: t(`لن يتمكن أحد من بدء مجموعة جديدة على «${d.product_name}». المجموعات المفتوحة تكمل وقتها.`,
+        `Nobody can start a new group on "${d.product_name}". Open groups still run until their time ends.`),
+      confirmText: t("إيقاف", "Stop"),
+      cancelText: t("تراجع", "Cancel"),
+      variant: "danger",
+    });
+    if (!confirmed) return;
+    try {
+      await api("POST", `/api/merchant/deals/${d.id}/stop`);
+      await load();
+      showDashboard();
+      embedded.ui.toast.success(t("تم إيقاف العرض", "Deal stopped"));
+    } catch (err) {
+      if (err !== RELOADING) embedded.ui.toast.error(err.message);
+    }
+  }
+
+  embedded.nav.onActionClick((value) => { if (value === "new") showForm(); });
+
+  // Live groups: reload every 30 seconds while the dashboard is on screen.
+  setInterval(async () => {
+    if (!session || page.querySelector("form")) return;
+    try { await load(); showDashboard(); } catch {}
+  }, 30_000);
+
+  // ---------- start: every path ends in ready(), refresh() or destroy() ----------
+
+  async function start() {
+    try {
+      if (!(await signIn())) return;
+      await load();
+      const draft = JSON.parse(memory.get("group-buying:draft") || "null");
+      if (draft) {
+        showForm(draft);
+        embedded.ui.toast.info(t("جددنا جلستك. راجع البيانات واضغط ابدأ العرض.", "We renewed your session. Check the form and press Start deal."));
+      } else {
+        showDashboard();
+      }
+      memory.remove("group-buying:refreshed");
+      embedded.ready();
+    } catch (err) {
+      if (err === RELOADING) return;
+      const retry = el("button", "btn btn-secondary", t("حاول مرة أخرى", "Try again"));
+      retry.onclick = () => location.reload();
+      showMessage("error", t("تعذر فتح الشراء الجماعي", "Couldn't open Group Buying"), err.message, retry);
+      embedded.ready();
+    }
+  }
+
+  start();
+</script>
+</body>
+</html>

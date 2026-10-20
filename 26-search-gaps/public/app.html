@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search Gaps</title>
+<style>
+  :root {
+    --primary: #004d5b; --accent: #73fcd7; --success: #00b259; --danger: #f5434a; --warning: #d97706;
+    --bg: #f8f8f8; --surface: #fff; --border: #e5e7eb; --text: #1f2937; --muted: #6b7280; --soft: #f1f5f4;
+  }
+  [data-theme="dark"] {
+    --primary: #baefe3; --accent: #baefe3; --bg: #1d1e20; --surface: #26282b;
+    --border: #3a3d42; --text: #f3f4f6; --muted: #9ca3af; --soft: #2f3236;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 "PingARLT", "IBM Plex Sans Arabic", system-ui, sans-serif; }
+  .page { padding: 24px; max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+  .stat b { display: block; font-size: 24px; line-height: 1.2; color: var(--primary); }
+  .stat.warning b { color: var(--warning); }
+  .stat.success b { color: var(--success); }
+  .stat span { color: var(--muted); font-size: 13px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .card h2 { margin: 0; padding: 14px 24px; font-size: 15px; border-block-end: 1px solid var(--border); }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 24px; }
+  .row + .row { border-block-start: 1px solid var(--border); }
+  .rank { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--soft); color: var(--primary); font-weight: 700; font-size: 13px; }
+  .info { min-width: 0; flex: 1; }
+  .query { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta { color: var(--muted); font-size: 12px; }
+  .meta a { color: var(--primary); }
+  .bar { height: 4px; border-radius: 999px; background: var(--soft); margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--warning); border-radius: inherit; }
+  .badge { flex: none; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .badge.open { background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning); }
+  .badge.found { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+  .btn { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px;
+    border: 1px solid var(--border); background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+  .btn:hover { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+  .empty { text-align: center; padding: 48px 24px; }
+  .empty .icon { width: 56px; height: 56px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); font-size: 26px; }
+  .empty strong { display: block; font-size: 16px; margin-top: 12px; color: var(--primary); }
+  .empty span { color: var(--muted); }
+  @media (max-width: 560px) {
+    .stats { grid-template-columns: 1fr; } .page { padding: 16px; }
+    .row { padding: 12px 16px; flex-wrap: wrap; } .card h2 { padding: 12px 16px; }
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page"></main>
+<script type="module">
+  import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk";
+
+  const { layout } = await embedded.init();
+  const root = document.documentElement;
+  root.lang = layout.locale;
+  root.dir = layout.dir;
+  root.dataset.theme = layout.theme || "light";
+  embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
+
+  const ar = layout.locale === "ar";
+  const t = (a, e) => (ar ? a : e);
+  embedded.page.setTitle(t("بحث بلا نتائج", "Search gaps"));
+  embedded.nav.setAction({ title: t("افحص الكتالوج", "Check catalog"), value: "recheck", icon: "hgi hgi-stroke hgi-search-02" });
+
+  const token = embedded.auth.getToken();
+  const page = document.getElementById("page");
+
+  // Search words come from customers, so they always go in as text, never as HTML
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function stat(value, label, tone) {
+    const box = el("div", tone ? `stat ${tone}` : "stat");
+    box.append(el("b", "", String(value)), el("span", "", label));
+    return box;
+  }
+  const when = (s) => new Date(s.replace(" ", "T") + "Z").toLocaleDateString(layout.locale, { day: "numeric", month: "short" });
+
+  function render({ gaps, total }) {
+    const open = gaps.filter((g) => g.status === "open");
+    const found = gaps.filter((g) => g.status === "found");
+    const stats = el("div", "stats");
+    stats.append(
+      stat(open.length, t("كلمة بحث بلا نتيجة", "searches with no result"), "warning"),
+      stat(total, t("مرة بحث فيها عميل ولم يجد شيئا", "times a customer found nothing")),
+      stat(found.length, t("صار لها منتج الآن", "now have a product"), "success"),
+    );
+    page.replaceChildren(stats, el("p", "hint",
+      t("هذه كلمات كتبها عملاؤك في بحث متجرك ولم يظهر لهم أي منتج. أضف المنتج، أو اجعل الكلمة جزءا من اسم منتج مشابه، ثم اضغط «افحص الكتالوج».",
+        "Customers typed these in your store search and saw no products. Add the product, or put the word in a similar product's name, then press Check catalog.")));
+
+    if (!gaps.length) {
+      const empty = el("div", "card empty");
+      empty.append(el("div", "icon", "✓"), el("strong", "", t("لا توجد عمليات بحث ضائعة بعد", "No search gaps yet")),
+        el("span", "", t("كل بحث لا يجد نتيجة في متجرك سيظهر هنا.", "Every store search that finds nothing will show up here.")));
+      page.append(empty);
+      return;
+    }
+
+    const top = Math.max(1, ...open.map((g) => g.searches));
+    if (open.length) {
+      const card = el("section", "card");
+      card.append(el("h2", "", t("يبحثون عنها ولا يجدونها", "Searched for, never found")));
+      open.forEach((g, i) => {
+        const row = el("div", "row");
+        const info = el("div", "info");
+        const bar = el("div", "bar"); const fill = el("i"); fill.style.width = `${Math.round((g.searches / top) * 100)}%`; bar.append(fill);
+        info.append(el("div", "query", g.query), el("div", "meta", t(`آخر بحث ${when(g.last_seen)}`, `Last searched ${when(g.last_seen)}`)), bar);
+        const dismiss = el("button", "btn", t("تجاهل", "Dismiss"));
+        dismiss.addEventListener("click", () => askDismiss(g));
+        row.append(el("span", "rank", String(i + 1)), info, el("span", "badge open", t(`${g.searches} مرة`, `${g.searches}×`)), dismiss);
+        card.append(row);
+      });
+      page.append(card);
+    }
+
+    if (found.length) {
+      const card = el("section", "card");
+      card.append(el("h2", "", t("صار لها منتج", "Now in your catalog")));
+      for (const g of found) {
+        const row = el("div", "row");
+        const info = el("div", "info");
+        const meta = el("div", "meta", t("يطابقها الآن: ", "Now matches: "));
+        if (g.product_url) { const a = el("a", "", g.product_name); a.href = g.product_url; a.target = "_blank"; a.rel = "noopener"; meta.append(a); }
+        else meta.append(g.product_name || "");
+        info.append(el("div", "query", g.query), meta);
+        row.append(el("span", "rank", "✓"), info, el("span", "badge found", t("تمت التلبية", "Covered")));
+        card.append(row);
+      }
+      page.append(card);
+    }
+  }
+
+  async function call(body, okMessage) {
+    embedded.ui.loading.show();
+    try {
+      const r = await fetch("/api/gaps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, ...body }),
+      });
+      if (!r.ok) throw new Error(t("تعذر تحميل البيانات", "Couldn't load the data"));
+      render(await r.json());
+      if (okMessage) embedded.ui.toast.success(okMessage);
+    } catch (err) {
+      embedded.ui.toast.error(String(err.message));
+    } finally {
+      embedded.ui.loading.hide();
+    }
+  }
+
+  async function askDismiss(g) {
+    const { confirmed } = await embedded.ui.confirm({
+      title: t("تجاهل هذه الكلمة؟", "Dismiss this search?"),
+      message: t(`لن تظهر «${g.query}» في القائمة مرة أخرى، حتى لو بحث عنها العملاء.`, `"${g.query}" won't show again, even if customers keep searching for it.`),
+      confirmText: t("تجاهل", "Dismiss"),
+      cancelText: t("إلغاء", "Cancel"),
+      variant: "warning",
+    });
+    if (confirmed) call({ action: "dismiss", key: g.key }, t("تم التجاهل", "Dismissed"));
+  }
+
+  embedded.nav.onActionClick((value) => {
+    if (value === "recheck") call({ action: "recheck" }, t("تم فحص الكتالوج", "Catalog checked"));
+  });
+
+  await call({});
+  embedded.ready();
+</script>
+</body>
+</html>

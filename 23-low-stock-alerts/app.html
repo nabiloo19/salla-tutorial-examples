@@ -1,0 +1,162 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Low-stock alerts</title>
+<style>
+  :root {
+    --primary: #004d5b; --accent: #73fcd7; --success: #00b259; --danger: #f5434a; --warning: #d97706;
+    --bg: #f8f8f8; --surface: #fff; --border: #e5e7eb; --text: #1f2937; --muted: #6b7280; --soft: #f1f5f4;
+  }
+  [data-theme="dark"] {
+    --primary: #baefe3; --accent: #baefe3; --bg: #1d1e20; --surface: #26282b;
+    --border: #3a3d42; --text: #f3f4f6; --muted: #9ca3af; --soft: #2f3236;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 "PingARLT", "IBM Plex Sans Arabic", system-ui, sans-serif; }
+  .page { padding: 24px; max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+  .stat b { display: block; font-size: 24px; line-height: 1.2; color: var(--primary); }
+  .stat.danger b { color: var(--danger); }
+  .stat.warning b { color: var(--warning); }
+  .stat span { color: var(--muted); font-size: 13px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 24px; }
+  .row + .row { border-block-start: 1px solid var(--border); }
+  .thumb { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; flex: none; background: var(--soft);
+    display: grid; place-items: center; color: var(--muted); font-weight: 600; }
+  .info { min-width: 0; flex: 1; }
+  .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .variant { color: var(--muted); font-size: 13px; }
+  .badge { flex: none; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .badge.out { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+  .badge.low { background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
+  .chip.out { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
+  .chip.low { color: var(--warning); border-color: color-mix(in srgb, var(--warning) 35%, transparent); }
+  .row { align-items: flex-start; }
+  .empty { text-align: center; padding: 48px 24px; }
+  .empty .icon { width: 56px; height: 56px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); font-size: 28px; }
+  .empty strong { display: block; font-size: 16px; margin-top: 12px; color: var(--primary); }
+  .empty span { color: var(--muted); }
+  @media (max-width: 560px) { .stats { grid-template-columns: 1fr; } .page { padding: 16px; } .row { padding: 12px 16px; } }
+</style>
+</head>
+<body>
+<main class="page" id="page"></main>
+<script type="module">
+  import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk";
+
+  const { layout } = await embedded.init();
+  const root = document.documentElement;
+  root.lang = layout.locale;
+  root.dir = layout.dir;
+  root.dataset.theme = layout.theme || "light";
+  embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
+
+  const ar = layout.locale === "ar";
+  const t = (a, e) => (ar ? a : e);
+  embedded.page.setTitle(t("تنبيهات المخزون المنخفض", "Low-stock alerts"));
+  embedded.nav.setAction({ title: t("تحديث الآن", "Check now"), value: "refresh", icon: "hgi hgi-stroke hgi-refresh" });
+
+  const token = embedded.auth.getToken();
+  const page = document.getElementById("page");
+
+  // Product names come from the merchant, so they always go in as text, never as HTML
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function stat(value, label, tone) {
+    const box = el("div", tone ? `stat ${tone}` : "stat");
+    box.append(el("b", "", String(value)), el("span", "", label));
+    return box;
+  }
+
+  function render({ threshold, checkedAt, items }) {
+    const out = items.filter((i) => i.quantity <= 0).length;
+    const stats = el("div", "stats");
+    stats.append(
+      stat(items.length - out, t("صنف قارب على النفاد", "items running low"), "warning"),
+      stat(out, t("صنف نفد من المخزون", "items sold out"), "danger"),
+      stat(threshold, t("حد التنبيه الذي اخترته", "your alert threshold")),
+    );
+    const checked = checkedAt ? new Date(checkedAt.replace(" ", "T") + "Z").toLocaleString(layout.locale) : t("لم يتم بعد", "not yet");
+    page.replaceChildren(stats, el("p", "hint", t(`آخر فحص: ${checked}. نفحص المخزون كل ساعة.`, `Last checked: ${checked}. Stock is checked every hour.`)));
+
+    if (!items.length) {
+      const empty = el("div", "card empty");
+      empty.append(el("div", "icon", "✓"), el("strong", "", t("كل المنتجات متوفرة بكميات كافية", "Everything is well stocked")),
+        el("span", "", t(`لا يوجد منتج بكمية ${threshold} أو أقل.`, `No product has ${threshold} or fewer left.`)));
+      page.append(empty);
+      return;
+    }
+
+    // One row per product, with its sizes and colours as chips
+    const products = new Map();
+    for (const i of items) {
+      if (!products.has(i.product_id)) products.set(i.product_id, { ...i, skus: [] });
+      products.get(i.product_id).skus.push(i);
+    }
+    const card = el("section", "card");
+    for (const p of products.values()) {
+      const row = el("div", "row");
+      let thumb;
+      if (p.image) { thumb = el("img", "thumb"); thumb.src = p.image; thumb.alt = ""; thumb.loading = "lazy"; }
+      else thumb = el("div", "thumb", String(p.name || "?").trim().charAt(0));
+      const info = el("div", "info");
+      info.append(el("div", "name", p.name));
+      const lowest = Math.min(...p.skus.map((s) => s.quantity));
+      const withVariants = p.skus.filter((s) => s.variant);
+      if (withVariants.length) {
+        const chips = el("div", "chips");
+        for (const s of withVariants) {
+          chips.append(el("span", s.quantity <= 0 ? "chip out" : "chip low",
+            s.quantity <= 0 ? `${s.variant} · ${t("نفد", "sold out")}` : `${s.variant} · ${t(`بقي ${s.quantity}`, `${s.quantity} left`)}`));
+        }
+        info.append(chips);
+      }
+      const badge = lowest <= 0
+        ? el("span", "badge out", withVariants.length ? t(`${withVariants.filter((s) => s.quantity <= 0).length} نفدت`, `${withVariants.filter((s) => s.quantity <= 0).length} sold out`) : t("نفد", "Sold out"))
+        : el("span", "badge low", t(`بقي ${lowest}`, `${lowest} left`));
+      row.append(thumb, info, badge);
+      card.append(row);
+    }
+    page.append(card);
+  }
+
+  async function load(refresh = false) {
+    embedded.ui.loading.show();
+    try {
+      const r = await fetch("/api/low-stock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, refresh }),
+      });
+      if (!r.ok) throw new Error(t("تعذر تحميل المخزون", "Couldn't load stock"));
+      const data = await r.json();
+      render(data);
+      if (refresh) embedded.ui.toast.success(t("تم تحديث المخزون", "Stock checked"));
+    } catch (err) {
+      embedded.ui.toast.error(String(err.message));
+    } finally {
+      embedded.ui.loading.hide();
+    }
+  }
+
+  embedded.nav.onActionClick((value) => { if (value === "refresh") load(true); });
+
+  await load();
+  embedded.ready();
+</script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Categories</title>
+<style>
+  :root {
+    --primary: #004d5b; --accent: #73fcd7; --success: #00b259; --danger: #f5434a;
+    --bg: #f8f8f8; --surface: #fff; --border: #e5e7eb; --text: #1f2937; --muted: #6b7280; --soft: #f1f5f4;
+  }
+  [data-theme="dark"] {
+    --primary: #baefe3; --accent: #baefe3; --bg: #1d1e20; --surface: #26282b;
+    --border: #3a3d42; --text: #f3f4f6; --muted: #9ca3af; --soft: #2f3236;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 "PingARLT", "IBM Plex Sans Arabic", system-ui, sans-serif; }
+  .page { padding: 24px; max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+  .stat b { display: block; font-size: 24px; color: var(--primary); line-height: 1.2; }
+  .stat span { color: var(--muted); font-size: 13px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .card-header { display: flex; align-items: center; gap: 8px; padding: 12px 24px; border-block-end: 1px solid var(--border); background: var(--soft); }
+  .card-header input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); }
+  .card-title { margin: 0; font-size: 16px; font-weight: 600; color: var(--primary); }
+  .rename-wrap { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 300px; min-width: 0;
+    border: 1px dashed color-mix(in srgb, var(--primary) 45%, transparent); border-radius: 6px;
+    padding: 2px 8px; background: var(--surface); cursor: text; }
+  .rename-wrap:hover, .rename-wrap:focus-within { border-style: solid; border-color: var(--primary); }
+  .rename-wrap svg { flex: none; width: 16px; height: 16px; color: var(--primary); opacity: .7; }
+  .rename { font: inherit; font-size: 16px; font-weight: 600; color: var(--primary); background: transparent;
+    border: 0; padding: 2px 0; min-width: 0; width: 100%; outline: none; }
+  .chip { font-size: 11px; padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+    background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); }
+  .chip.old { background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); }
+  .count { margin-inline-start: auto; color: var(--muted); font-size: 13px; white-space: nowrap; }
+
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 24px; cursor: pointer; }
+  .row + .row { border-block-start: 1px solid var(--border); }
+  .row:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .row input { width: 18px; height: 18px; accent-color: var(--primary); flex: none; }
+  .thumb { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; flex: none; background: var(--soft);
+    display: grid; place-items: center; color: var(--muted); font-weight: 600; }
+  .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row.off .name { color: var(--muted); text-decoration: line-through; }
+  .row.off .thumb { opacity: .4; }
+
+  .empty { text-align: center; padding: 48px 24px; }
+  .empty .icon { width: 56px; height: 56px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); font-size: 28px; }
+  .empty strong { display: block; font-size: 16px; margin-top: 12px; color: var(--primary); }
+  .empty span { color: var(--muted); }
+
+  .skeleton { height: 64px; border-radius: 8px; background: linear-gradient(90deg, var(--surface), var(--soft), var(--surface));
+    background-size: 200% 100%; animation: shimmer 1.2s infinite; border: 1px solid var(--border); }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  @media (max-width: 560px) { .stats { grid-template-columns: 1fr; } .page { padding: 16px; } }
+</style>
+</head>
+<body>
+<main class="page" id="page"></main>
+<script type="module">
+  import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk";
+
+  const { layout } = await embedded.init();
+  const root = document.documentElement;
+  root.lang = layout.locale;
+  root.dir = layout.dir;
+  root.dataset.theme = layout.theme || "light";
+  embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
+
+  const ar = layout.locale === "ar";
+  const t = (a, e) => (ar ? a : e);
+  embedded.page.setTitle(t("تصنيف المنتجات بالذكاء الاصطناعي", "Organize products with AI"));
+
+  const token = embedded.auth.getToken();
+  const page = document.getElementById("page");
+  let suggestions = [];
+
+  async function post(url, body) {
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || url);
+    return r.json();
+  }
+
+  // Every piece of store data goes in with textContent, never innerHTML
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function thumb(s) {
+    if (s.image) {
+      const img = el("img", "thumb");
+      img.src = s.image;
+      img.alt = "";
+      img.loading = "lazy";
+      return img;
+    }
+    return el("div", "thumb", s.name.trim().charAt(0));
+  }
+
+  function ticked() {
+    return [...page.querySelectorAll(".row input:checked")].map((b) => suggestions[b.dataset.i]);
+  }
+
+  function updateAction() {
+    const n = ticked().length;
+    if (n) embedded.nav.setAction({ title: t(`تطبيق على ${n} منتج`, `Apply to ${n} products`), value: "apply", icon: "hgi hgi-stroke hgi-tick-02" });
+    else embedded.nav.clearAction();
+  }
+
+  function stat(value, label) {
+    const box = el("div", "stat");
+    box.append(el("b", "", String(value)), el("span", "", label));
+    return box;
+  }
+
+  function render() {
+    page.replaceChildren();
+    if (!suggestions.length) {
+      const empty = el("div", "card empty");
+      empty.append(el("div", "icon", "✓"), el("strong", "", t("كل المنتجات مصنفة", "Every product has a category")),
+        el("span", "", t("أي منتج جديد تضيفه بدون قسم سيظهر هنا.", "Add a product without a category and it will show up here.")));
+      page.append(empty);
+      embedded.nav.clearAction();
+      return;
+    }
+
+    // One group per suggested category
+    const groups = new Map();
+    suggestions.forEach((s, i) => {
+      if (!groups.has(s.category)) groups.set(s.category, []);
+      groups.get(s.category).push(i);
+    });
+    const newCount = [...groups.keys()].filter((c) => suggestions[groups.get(c)[0]].isNew).length;
+
+    const stats = el("div", "stats");
+    stats.append(
+      stat(suggestions.length, t("منتج بدون قسم", "products without a category")),
+      stat(groups.size - newCount, t("قسم موجود سنستخدمه", "existing categories reused")),
+      stat(newCount, t("قسم جديد سننشئه", "new categories to create")),
+    );
+    page.append(stats, el("p", "hint", t("راجع الاقتراحات: ألغِ تحديد ما لا يناسبك، وعدّل اسم أي قسم جديد، ثم اضغط تطبيق في الأعلى.",
+      "Review the suggestions: untick anything that's wrong, rename any new category, then click Apply at the top.")));
+
+    for (const [category, items] of groups) {
+      const isNew = suggestions[items[0]].isNew;
+      const card = el("section", "card");
+      const header = el("div", "card-header");
+
+      const all = el("input");
+      all.type = "checkbox";
+      all.checked = true;
+      all.title = t("تحديد الكل", "Select all");
+
+      let title;
+      if (isNew) {
+        // New categories can be renamed before they're created
+        const input = el("input", "rename");
+        input.value = category;
+        input.setAttribute("aria-label", t("اسم القسم الجديد", "New category name"));
+        input.addEventListener("input", () => {
+          for (const i of items) suggestions[i].category = input.value.trim() || category;
+        });
+        title = el("label", "rename-wrap");
+        title.title = t("اضغط لتعديل الاسم", "Click to rename");
+        title.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+        title.append(input);
+      } else {
+        title = el("h2", "card-title", category);
+      }
+      header.append(all, title, el("span", isNew ? "chip" : "chip old", isNew ? t("قسم جديد", "New category") : t("قسم موجود", "Existing")),
+        el("span", "count", t(`${items.length} منتج`, `${items.length} products`)));
+      card.append(header);
+
+      const boxes = [];
+      for (const i of items) {
+        const row = el("label", "row");
+        const box = el("input");
+        box.type = "checkbox";
+        box.checked = true;
+        box.dataset.i = i;
+        box.addEventListener("change", () => {
+          row.classList.toggle("off", !box.checked);
+          all.checked = boxes.every((b) => b.checked);
+          updateAction();
+        });
+        boxes.push(box);
+        row.append(box, thumb(suggestions[i]), el("span", "name", suggestions[i].name));
+        card.append(row);
+      }
+      all.addEventListener("change", () => {
+        for (const b of boxes) { b.checked = all.checked; b.closest(".row").classList.toggle("off", !all.checked); }
+        updateAction();
+      });
+      page.append(card);
+    }
+    updateAction();
+  }
+
+  async function load() {
+    page.replaceChildren(...[1, 2, 3].map(() => el("div", "skeleton")));
+    try {
+      ({ suggestions } = await post("/api/suggest", { token }));
+      render();
+    } catch (err) {
+      page.replaceChildren();
+      embedded.ui.toast.error(String(err.message));
+    }
+  }
+
+  embedded.nav.onActionClick(async (value) => {
+    if (value !== "apply") return;
+    const choices = ticked();
+    const { confirmed } = await embedded.ui.confirm({
+      title: t("تطبيق الأقسام؟", "Apply categories?"),
+      message: t(`سننقل ${choices.length} منتج إلى أقسامها وننشئ الأقسام الجديدة.`, `This moves ${choices.length} products into their categories and creates any new ones.`),
+      confirmText: t("تطبيق", "Apply"),
+      cancelText: t("إلغاء", "Cancel"),
+    });
+    if (!confirmed) return;
+    embedded.ui.loading.show();
+    try {
+      const { created, assigned } = await post("/api/apply", { token, choices });
+      embedded.ui.toast.success(t(`تم: ${assigned} منتج، ${created} قسم جديد`, `Done: ${assigned} products, ${created} new categories`));
+      await load();
+    } catch (err) {
+      embedded.ui.toast.error(String(err.message));
+    } finally {
+      embedded.ui.loading.hide();
+    }
+  });
+
+  await load();
+  embedded.ready();
+</script>
+</body>
+</html>

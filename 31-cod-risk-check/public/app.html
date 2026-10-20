@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COD Risk Check</title>
+<style>
+  :root {
+    --primary: #004d5b; --accent: #73fcd7; --success: #00b259; --danger: #f5434a; --warning: #d97706;
+    --bg: #f8f8f8; --surface: #fff; --border: #e5e7eb; --text: #1f2937; --muted: #6b7280; --soft: #f1f5f4;
+  }
+  [data-theme="dark"] {
+    --primary: #baefe3; --accent: #baefe3; --bg: #1d1e20; --surface: #26282b;
+    --border: #3a3d42; --text: #f3f4f6; --muted: #9ca3af; --soft: #2f3236;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 "PingARLT", "IBM Plex Sans Arabic", system-ui, sans-serif; }
+  .page { padding: 24px; max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .stat, .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+  .stat { padding: 16px; }
+  .stat b { display: block; font-size: 24px; line-height: 1.2; color: var(--primary); }
+  .stat.danger b { color: var(--danger); }
+  .stat.warning b { color: var(--warning); }
+  .stat span { color: var(--muted); font-size: 13px; }
+  .banner { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-radius: 8px;
+    background: color-mix(in srgb, var(--warning) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent); }
+  .banner b { display: block; }
+  .banner span { color: var(--muted); font-size: 13px; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px;
+    border-block-end: 1px solid var(--border); }
+  .card-head h2 { margin: 0; font-size: 16px; color: var(--primary); }
+  .card-body { padding: 16px 24px; display: grid; gap: 12px; }
+  .muted { color: var(--muted); font-size: 13px; margin: 0; }
+  .pill { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .pill.on { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+  .pill.grace { background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning); }
+  .pill.off { background: var(--soft); color: var(--muted); }
+  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .fact { background: var(--soft); border-radius: 6px; padding: 10px 12px; }
+  .fact span { display: block; color: var(--muted); font-size: 12px; }
+  .fact b { font-size: 14px; }
+  .btn { font: inherit; font-weight: 600; border: 0; border-radius: 6px; padding: 8px 16px; cursor: pointer;
+    background: var(--primary); color: var(--surface); }
+  .btn:focus-visible, input:focus-visible, .chip button:focus-visible, .row-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .add { display: flex; gap: 8px; }
+  .add input { flex: 1; min-width: 0; font: inherit; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--surface); color: var(--text); direction: ltr; text-align: start; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 2px 4px 2px 10px; border-radius: 999px;
+    border: 1px solid var(--border); white-space: nowrap; }
+  .chip.phone { direction: ltr; }
+  .chip button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 2px 4px; }
+  .chip.reason { padding: 2px 8px; color: var(--muted); }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 24px; }
+  .row + .row { border-block-start: 1px solid var(--border); }
+  .row-link { all: unset; display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; cursor: pointer; }
+  .info { min-width: 0; flex: 1; }
+  .name { font-weight: 600; }
+  .score { flex: none; width: 52px; text-align: center; font-weight: 700; border-radius: 8px; padding: 6px 0; font-size: 13px; }
+  .score.high { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+  .score.mid { background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning); }
+  .score.low { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+  .score.none { background: var(--soft); color: var(--muted); }
+  .empty { text-align: center; padding: 40px 24px; color: var(--muted); }
+  .empty strong { display: block; font-size: 16px; color: var(--primary); margin-bottom: 4px; }
+  @media (max-width: 600px) {
+    .page { padding: 16px; } .stats, .facts { grid-template-columns: 1fr; }
+    .row, .card-head, .card-body { padding-inline: 16px; }
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page" aria-live="polite"></main>
+<script type="module">
+  import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk";
+
+  const { layout } = await embedded.init();
+  const root = document.documentElement;
+  root.lang = layout.locale;
+  root.dir = layout.dir;
+  root.dataset.theme = layout.theme || "light";
+  embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
+
+  const ar = layout.locale === "ar";
+  const t = (a, e) => (ar ? a : e);
+  const money = (n) => new Intl.NumberFormat(layout.locale, { style: "currency", currency: "SAR", maximumFractionDigits: 0 }).format(n);
+  const day = (iso) => (iso ? new Date(iso.includes("T") ? iso : iso.replace(" ", "T") + "Z").toLocaleDateString(layout.locale, { day: "numeric", month: "long" }) : "");
+
+  embedded.page.setTitle(t("فحص طلبات الدفع عند الاستلام", "COD risk check"));
+  embedded.nav.setAction({ title: t("تحديث", "Refresh"), value: "refresh", icon: "hgi hgi-stroke hgi-refresh" });
+
+  const token = embedded.auth.getToken();
+  const page = document.getElementById("page");
+
+  // Order data comes from customers, so it always goes in as text, never as HTML
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  const REASONS = {
+    cod: t("دفع عند الاستلام", "Cash on delivery"),
+    high_amount: t("مبلغ مرتفع", "High amount"),
+    blocklisted: t("رقم محظور", "Blocked number"),
+  };
+  const OUTCOMES = {
+    renewed: t("تم التجديد", "Renewed"),
+    payment_failed: t("فشل الدفع", "Payment failed"),
+    insufficient_balance: t("الرصيد غير كاف", "Not enough balance"),
+    auto_renew_disabled: t("أوقفت التجديد التلقائي", "You turned off auto-renew"),
+    already_renewed_today: t("جُدد اليوم مسبقا", "Already renewed today"),
+  };
+
+  async function api(path, body) {
+    const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, ...body }) });
+    if (!r.ok) throw new Error(r.status === 422 ? t("رقم الجوال غير صحيح", "That phone number isn't valid") : t("تعذر تحميل البيانات", "Couldn't load your data"));
+    return r.json();
+  }
+
+  function stat(value, label, tone) {
+    const box = el("div", tone ? `stat ${tone}` : "stat");
+    box.append(el("b", "", String(value)), el("span", "", label));
+    return box;
+  }
+
+  function addonCard(d) {
+    const a = d.addon;
+    const on = a && (a.status === "active" || a.status === "grace");
+    const card = el("section", "card");
+    const head = el("div", "card-head");
+    head.append(el("h2", "", t("درع الأرقام المحظورة", "Blocklist Shield")),
+      el("span", `pill ${!on ? "off" : a.status === "grace" ? "grace" : "on"}`,
+        !on ? t("غير مفعّل", "Off") : a.status === "grace" ? t("بانتظار الدفع", "Payment pending") : t("مفعّل", "Active")));
+    const body = el("div", "card-body");
+
+    if (!on) {
+      body.append(el("p", "muted", t(
+        "أضف أرقام العملاء الذين رفضوا استلام طلباتهم، ونرفع خطر أي طلب جديد منهم تلقائيا. اشتراك شهري يتجدد كل شهر.",
+        "Add the numbers of customers who refused deliveries, and any new order from them is flagged. A monthly add-on that renews every month.")));
+      if (a?.last_error) body.append(el("p", "muted", t("توقف الاشتراك السابق: ", "Your last subscription stopped: ") + (OUTCOMES[a.last_error] || a.last_error)));
+      const buy = el("button", "btn", t("اشترك في الإضافة", "Get the add-on"));
+      buy.type = "button";
+      buy.onclick = () => embedded.checkout.create({ type: "addon", slug: d.addonSlug, quantity: 1 });
+      body.append(buy);
+      card.append(head, body);
+      return card;
+    }
+
+    if (a.status === "grace") {
+      const b = el("div", "banner");
+      const txt = el("div");
+      txt.append(el("b", "", t("لم نتمكن من تجديد الإضافة", "We couldn't renew the add-on")),
+        el("span", "", t(`تبقى مفعّلة حتى ${day(a.grace_until)} ونحاول مرة كل يوم. تأكد من رصيد محفظتك في سلة.`,
+          `It stays on until ${day(a.grace_until)} and we retry once a day. Check your Salla wallet balance.`)));
+      b.append(txt);
+      body.append(b);
+    }
+
+    const facts = el("div", "facts");
+    const last = d.renewals[0];
+    for (const [label, value] of [
+      [t("التجديد القادم", "Next renewal"), day(a.next_due)],
+      [t("آخر محاولة", "Last attempt"), last ? `${OUTCOMES[last.outcome] || last.outcome} · ${day(last.at)}` : t("لا يوجد بعد", "None yet")],
+    ]) {
+      const f = el("div", "fact");
+      f.append(el("span", "", label), el("b", "", value));
+      facts.append(f);
+    }
+    body.append(facts);
+
+    const form = el("form", "add");
+    const input = el("input");
+    input.type = "tel";
+    input.placeholder = "05XXXXXXXX";
+    input.setAttribute("aria-label", t("رقم جوال للحظر", "Phone number to block"));
+    const add = el("button", "btn", t("حظر الرقم", "Block number"));
+    form.append(input, add);
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      if (!input.value.trim()) return;
+      await run(() => api("/api/blocklist", { phone: input.value }), t("أضيف الرقم", "Number added"));
+    };
+    body.append(form);
+
+    if (d.blocklist.length) {
+      const chips = el("div", "chips");
+      for (const phone of d.blocklist) {
+        const chip = el("span", "chip phone", phone);
+        const x = el("button", "", "×");
+        x.type = "button";
+        x.setAttribute("aria-label", t(`إزالة ${phone}`, `Remove ${phone}`));
+        x.onclick = async () => {
+          const { confirmed } = await embedded.ui.confirm({
+            title: t("إزالة الرقم من القائمة؟", "Remove this number?"),
+            message: t(`لن نرفع خطر الطلبات القادمة من ${phone}.`, `New orders from ${phone} won't be flagged.`),
+            confirmText: t("إزالة", "Remove"), cancelText: t("إلغاء", "Cancel"), variant: "danger",
+          });
+          if (confirmed) await run(() => api("/api/blocklist", { phone, remove: true }), t("أزيل الرقم", "Number removed"));
+        };
+        chip.append(x);
+        chips.append(chip);
+      }
+      body.append(chips);
+    } else {
+      body.append(el("p", "muted", t("لا توجد أرقام محظورة بعد.", "No blocked numbers yet.")));
+    }
+    card.append(head, body);
+    return card;
+  }
+
+  function checksCard(d) {
+    const card = el("section", "card");
+    const head = el("div", "card-head");
+    head.append(el("h2", "", t("آخر الطلبات المفحوصة", "Latest checked orders")));
+    card.append(head);
+    if (!d.checks.length) {
+      const empty = el("div", "empty");
+      empty.append(el("strong", "", t("لا توجد طلبات بعد", "No orders yet")),
+        el("span", "", t("نفحص كل طلب جديد فور وصوله.", "Every new order is checked as soon as it arrives.")));
+      card.append(empty);
+      return card;
+    }
+    for (const c of d.checks) {
+      const row = el("div", "row");
+      const link = el("button", "row-link");
+      link.type = "button";
+      if (c.admin_url) link.onclick = () => embedded.page.navTo(c.admin_url);
+      const info = el("div", "info");
+      info.append(el("div", "name", t(`طلب #${c.reference_id}`, `Order #${c.reference_id}`)));
+      const chips = el("div", "chips");
+      chips.append(el("span", "chip reason", money(c.total)));
+      if (!c.charged) chips.append(el("span", "chip reason", t("لم يُفحص: الرصيد انتهى", "Not checked: no balance left")));
+      for (const r of c.reasons) chips.append(el("span", "chip reason", REASONS[r] || r));
+      info.append(chips);
+      const tone = !c.charged ? "none" : c.score >= 60 ? "high" : c.score >= 30 ? "mid" : "low";
+      const score = el("span", `score ${tone}`, c.charged ? String(c.score) : "–");
+      score.title = t("درجة الخطر من 100", "Risk score out of 100");
+      link.append(info, score);
+      row.append(link);
+      card.append(row);
+    }
+    return card;
+  }
+
+  function render(d) {
+    const checked = d.checks.filter((c) => c.charged);
+    const stats = el("div", "stats");
+    stats.append(
+      stat(d.balance, d.demo ? t("فحص تجريبي متبق", "test checks left") : t("فحص متبق في رصيدك", "checks left in your balance"), d.lowBalance ? "warning" : ""),
+      stat(checked.length, t("طلب فحصناه مؤخرا", "orders checked lately")),
+      stat(checked.filter((c) => c.score >= 60).length, t("طلب عالي الخطورة", "high-risk orders"), "danger"),
+    );
+    const parts = [stats];
+    if (d.lowBalance && !d.demo) {
+      const b = el("div", "banner");
+      const txt = el("div");
+      txt.append(el("b", "", t("رصيد الفحص قارب على الانتهاء", "Your check balance is running low")),
+        el("span", "", t("عند انتهائه نتوقف عن فحص الطلبات الجديدة. اشحن رصيد التطبيق من صفحة التطبيق في متجر تطبيقات سلة.",
+          "When it runs out, new orders stop being checked. Top up from the app's page in the Salla App Store.")));
+      b.append(txt);
+      parts.push(b);
+    }
+    parts.push(addonCard(d), checksCard(d));
+    page.replaceChildren(...parts);
+  }
+
+  async function run(fn, done) {
+    embedded.ui.loading.show();
+    try { render(await fn()); if (done) embedded.ui.toast.success(done); }
+    catch (err) { embedded.ui.toast.error(String(err.message)); }
+    finally { embedded.ui.loading.hide(); }
+  }
+
+  embedded.nav.onActionClick((value) => { if (value === "refresh") run(() => api("/api/overview"), t("تم التحديث", "Updated")); });
+
+  // Salla tells us how the add-on checkout ended. The add-on turns on when its webhook arrives.
+  embedded.checkout.onResult((result) => {
+    if (result.success) {
+      embedded.ui.toast.success(t("تم الدفع. تتفعل الإضافة خلال لحظات.", "Paid. The add-on turns on in a moment."));
+      setTimeout(() => run(() => api("/api/overview")), 4000);
+    } else if (result.status !== "cancelled") {
+      embedded.ui.toast.error(result.error?.message || t("لم يكتمل الدفع", "The payment didn't go through"));
+    }
+  });
+
+  await run(() => api("/api/overview"));
+  embedded.ready();
+</script>
+</body>
+</html>

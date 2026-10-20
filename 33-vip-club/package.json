@@ -1,0 +1,21 @@
+{
+  "name": "vip-club",
+  "version": "1.0.0",
+  "description": "VIP Club for Salla: a paid monthly membership with member discounts and free shipping, renewed by your app",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.0.3",
+    "dotenv": "^18.0.8",
+    "express": "^5.3.0"
+  }
+}

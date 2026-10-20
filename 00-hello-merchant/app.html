@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Today at a Glance</title>
+<style>
+  :root {
+    --primary: #004d5b; --accent: #73fcd7; --success: #00b259; --danger: #f5434a; --warning: #d97706; --info: #2563eb;
+    --bg: #f8f8f8; --surface: #fff; --border: #e5e7eb; --text: #1f2937; --muted: #6b7280; --soft: #f1f5f4;
+  }
+  [data-theme="dark"] {
+    --primary: #baefe3; --accent: #baefe3; --info: #93c5fd; --bg: #1d1e20; --surface: #26282b;
+    --border: #3a3d42; --text: #f3f4f6; --muted: #9ca3af; --soft: #2f3236;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 "PingARLT", "IBM Plex Sans Arabic", system-ui, sans-serif; }
+  .page { padding: 24px; max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+  .hello { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px 24px;
+    border-inline-start: 4px solid var(--accent); }
+  .hello h1 { margin: 0; font-size: 20px; line-height: 1.3; color: var(--primary); }
+  .hello p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px;
+    display: flex; align-items: center; gap: 12px; }
+  .stat .icon { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--primary) 10%, transparent); color: var(--primary); }
+  .stat .icon svg { width: 22px; height: 22px; }
+  .stat b { display: block; font-size: 24px; line-height: 1.2; color: var(--primary); }
+  .stat span { color: var(--muted); font-size: 13px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .card-header { padding: 14px 24px; border-block-end: 1px solid var(--border); font-size: 16px; font-weight: 600; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 24px; }
+  .row + .row { border-block-start: 1px solid var(--border); }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; flex: none; display: grid; place-items: center;
+    background: var(--soft); color: var(--primary); font-weight: 700; }
+  .info { min-width: 0; flex: 1; }
+  .who { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .end { text-align: end; flex: none; display: grid; gap: 4px; justify-items: end; }
+  .amount { font-weight: 700; white-space: nowrap; }
+  .badge { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; white-space: nowrap;
+    background: color-mix(in srgb, var(--tone) 14%, transparent); color: var(--tone); }
+  .tone-success { --tone: var(--success); } .tone-danger { --tone: var(--danger); }
+  .tone-warning { --tone: var(--warning); } .tone-info { --tone: var(--info); }
+  .empty { text-align: center; padding: 40px 24px; }
+  .empty .icon { width: 56px; height: 56px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--primary) 10%, transparent); color: var(--primary); font-size: 26px; }
+  .empty strong { display: block; font-size: 16px; margin-top: 12px; color: var(--primary); }
+  .empty span { color: var(--muted); }
+  .hint { color: var(--muted); font-size: 13px; margin: 0; text-align: center; }
+  @media (max-width: 560px) {
+    .page { padding: 16px; } .stats { grid-template-columns: 1fr; }
+    .row, .card-header { padding-inline: 16px; } .hello { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page"></main>
+<script type="module">
+  import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk@0.2.6";
+
+  const { layout } = await embedded.init();
+  const root = document.documentElement;
+  root.lang = layout.locale;
+  root.dir = layout.dir;
+  root.dataset.theme = layout.theme || "light";
+  embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
+
+  const ar = layout.locale === "ar";
+  const t = (arabic, english) => (ar ? arabic : english);
+  const locale = ar ? "ar-SA-u-nu-latn" : "en";
+  const inRiyadh = { timeZone: "Asia/Riyadh" };
+  embedded.page.setTitle(t("اليوم في متجرك", "Today at a Glance"));
+  embedded.nav.setAction({ title: t("تحديث", "Refresh"), value: "refresh", icon: "hgi hgi-stroke hgi-refresh" });
+
+  const page = document.getElementById("page");
+  const token = embedded.auth.getToken();
+
+  // Store and customer names come from the store, so they always go in as text, never as HTML
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  const money = (amount, currency) =>
+    new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 2 }).format(amount);
+  const icon = (path) => {
+    const box = el("div", "icon");
+    box.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+    return box;
+  };
+  const BAG = '<path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>';
+  const COINS = '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>';
+
+  const TONES = {
+    completed: "success", delivered: "success",
+    canceled: "danger", payment_failed: "danger", restored: "danger", restoring: "danger",
+    payment_pending: "warning", waiting_for_payment_confirmation: "warning", under_review: "warning",
+  };
+
+  function greeting(storeName) {
+    const hour = Number(new Intl.DateTimeFormat("en", { ...inRiyadh, hour: "numeric", hourCycle: "h23" }).format(new Date()));
+    const hi = hour < 12 ? t("صباح الخير", "Good morning") : t("مساء الخير", hour < 17 ? "Good afternoon" : "Good evening");
+    const box = el("section", "hello");
+    const date = new Intl.DateTimeFormat(locale, { ...inRiyadh, weekday: "long", day: "numeric", month: "long" }).format(new Date());
+    box.append(el("h1", "", t(`${hi}، ${storeName}`, `${hi}, ${storeName}`)),
+      el("p", "", t(`هذا ملخص متجرك ليوم ${date}.`, `Here is your store for ${date}.`)));
+    return box;
+  }
+
+  function stat(svg, value, label) {
+    const box = el("div", "stat");
+    const text = el("div");
+    text.append(el("b", "", value), el("span", "", label));
+    box.append(icon(svg), text);
+    return box;
+  }
+
+  function orderRow(o) {
+    const row = el("div", "row");
+    const name = o.customer || t("عميل", "Customer");
+    const time = new Intl.DateTimeFormat(locale, { ...inRiyadh, hour: "numeric", minute: "2-digit" }).format(new Date(o.placedAt));
+    const info = el("div", "info");
+    info.append(el("div", "who", name), el("div", "meta", `${t("طلب", "Order")} #${o.number} · ${time}`));
+    const end = el("div", "end");
+    end.append(el("span", "amount", money(o.total, o.currency)),
+      el("span", `badge tone-${TONES[o.statusSlug] || "info"}`, o.status));
+    row.append(el("div", "avatar", name.trim().charAt(0)), info, end);
+    return row;
+  }
+
+  function render(data) {
+    const stats = el("div", "stats");
+    stats.append(
+      stat(BAG, String(data.ordersCount), t("طلبات اليوم", "Orders today")),
+      stat(COINS, money(data.salesTotal, data.currency), t("مبيعات اليوم", "Sales today")),
+    );
+
+    const card = el("section", "card");
+    card.append(el("div", "card-header", t("آخر طلبات اليوم", "Today's latest orders")));
+    if (data.latest.length) {
+      for (const o of data.latest) card.append(orderRow(o));
+    } else {
+      const empty = el("div", "empty");
+      empty.append(el("div", "icon", "☀"), el("strong", "", t("لا طلبات بعد اليوم", "No orders yet today")),
+        el("span", "", t("ستظهر هنا أول ما يطلب عملاؤك.", "They will show up here as soon as customers order.")));
+      card.append(empty);
+    }
+
+    const updated = new Intl.DateTimeFormat(locale, { ...inRiyadh, hour: "numeric", minute: "2-digit" }).format(new Date());
+    page.replaceChildren(greeting(data.storeName), stats, card,
+      el("p", "hint", t(`آخر تحديث ${updated}. المبيعات لا تشمل الطلبات الملغاة أو المسترجعة أو التي فشل دفعها.`,
+        `Updated ${updated}. Sales leave out cancelled, returned and failed-payment orders.`)));
+  }
+
+  function showProblem(title, text) {
+    const card = el("section", "card empty");
+    card.append(el("div", "icon", "!"), el("strong", "", title), el("span", "", text));
+    page.replaceChildren(card);
+  }
+
+  async function load(isRefresh) {
+    const res = await fetch("/api/today", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    });
+    if (res.status === 401) {
+      // The short-lived token is no longer valid: ask Salla to reload the page with a fresh one
+      if (isRefresh) return embedded.auth.refresh();
+      throw new Error("Salla could not verify this page");
+    }
+    if (res.status === 404) {
+      return showProblem(t("التطبيق غير مربوط بمتجرك", "The app is not connected to your store"),
+        t("أعد تثبيت التطبيق من متجر التطبيقات ثم افتحه من جديد.", "Reinstall the app from the App Store, then open it again."));
+    }
+    if (!res.ok) {
+      return showProblem(t("تعذر جلب أرقام اليوم", "Couldn't load today's numbers"),
+        t("حاول مرة أخرى بعد قليل من زر التحديث.", "Try again in a moment with the Refresh button."));
+    }
+    render(await res.json());
+    if (isRefresh) embedded.ui.toast.success(t("تم التحديث", "Updated"));
+  }
+
+  embedded.nav.onActionClick(async (value) => {
+    if (value !== "refresh") return;
+    embedded.ui.loading.show();
+    try { await load(true); }
+    catch { embedded.ui.toast.error(t("تعذر التحديث", "Couldn't refresh")); }
+    finally { embedded.ui.loading.hide(); }
+  });
+
+  try {
+    if (!token) throw new Error("Open this page from the Salla dashboard");
+    await load(false);
+    embedded.ready(); // only now does the dashboard show your page
+  } catch (err) {
+    console.error(err);
+    embedded.destroy();
+  }
+</script>
+</body>
+</html>
