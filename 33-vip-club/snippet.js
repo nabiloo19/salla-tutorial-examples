@@ -33,7 +33,7 @@
     var icon = el("span", "vip-icon");
     icon.appendChild(el("i", "sicon-crown"));
     var body = el("span", "vip-text");
-    body.append(el("b", "", title), el("span", "", text));
+    body.append(el("b", "", title), typeof text === "string" ? el("span", "", text) : text);
     box.append(icon, body);
     return box;
   }
@@ -61,8 +61,16 @@
         if (!club || Number(button.productId) !== club.product_id) return;
         button.showQuickBuy = false; // "Buy now" skips the cart, so it would sell one month without renewal
         if (button.host.getAttribute("type") !== "submit") return; // only the big button on the product page
-        var label = el("span", "", t("انضم للنادي: " + money(club.price) + " شهريًا", "Join the club: " + money(club.price) + " a month"));
-        button.btn.setText(label.outerHTML);
+        // money() returns HTML (the riyal icon), so the label is built as HTML, never as text.
+        var label = "<span class=\"vip-label\">" + t("انضم للنادي: ", "Join the club: ") + money(club.price) + t(" شهريًا", " a month") + "</span>";
+        var tries = 0;
+        var setLabel = function () {
+          if (button.host.querySelector(".vip-label") || tries++ > 5) return;
+          button.btn.setText(label);
+        };
+        // Hiding "Buy now" makes the button draw itself again with the theme's text, so put ours back each time.
+        new MutationObserver(setLabel).observe(button.host, { childList: true, subtree: true, characterData: true });
+        setLabel();
         if (!document.querySelector(".vip-join")) {
           button.host.insertAdjacentElement("afterend", banner("vip-join", t("مزايا العضوية", "Member benefits"),
             benefits(club) + t(". تتجدد كل شهر، ويمكنك الإلغاء متى شئت.", ". Renews every month. Cancel any time.")));
@@ -99,8 +107,11 @@
       // Any other product: tell customers what members get, and where to join.
       if (S.url.is_page("product.single") && productId !== club.product_id) {
         var anchor = document.querySelector("salla-add-product-button");
-        var box = banner("vip-offer", t("أعضاء نادي VIP يوفرون هنا", "VIP Club members save here"),
-          benefits(club) + t(". انضم بـ" + money(club.price) + " شهريًا.", ". Join for " + money(club.price) + " a month."), club.product_url || null);
+        var offer = el("span", "", benefits(club) + t(". انضم بـ", ". Join for "));
+        var price = el("span");
+        price.innerHTML = money(club.price); // HTML (the riyal icon)
+        offer.append(price, t(" شهريًا.", " a month."));
+        var box = banner("vip-offer", t("أعضاء نادي VIP يوفرون هنا", "VIP Club members save here"), offer, club.product_url || null);
         if (anchor) (anchor.closest("form") || anchor).after(box);
       }
 

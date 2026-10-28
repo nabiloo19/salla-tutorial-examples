@@ -25,8 +25,16 @@ export const splitOrder = db.transaction((merchantId, order) => {
   const s = order.shipping;
   const shipTo = {
     name: s.receiver?.name ?? "", phone: s.receiver?.phone ?? "",
-    city: s.address.city ?? "", address: [s.address.shipping_address, s.address.street_number, s.address.block].filter(Boolean).join("، "),
+    city: s.address.city ?? "",
+    // shipping_address already holds the street and block; build it from the parts only when it is missing.
+    address: s.address.shipping_address || [s.address.street_number, s.address.block].filter(Boolean).join("، "),
     postal_code: s.address.postal_code ?? "",
+  };
+  // Salla needs more than the supplier sees to record a shipment. Kept apart, so the supplier's page never shows the email.
+  const sallaShip = {
+    email: s.receiver?.email || order.customer?.email || "", country: s.address.country ?? "SA",
+    street_number: s.address.street_number ?? "", block: s.address.block ?? "", short_address: s.address.short_address ?? null,
+    geo: s.address.geo_coordinates ?? null, branch_id: order.shipment_branch?.[0]?.id ?? null,
   };
   const cod = order.payment_method === "cod";
   const orderTotal = Number(order.amounts?.total?.amount) || 0;
@@ -35,9 +43,9 @@ export const splitOrder = db.transaction((merchantId, order) => {
     const total = lines.reduce((sum, l) => sum + l.price, 0);
     // Cash on delivery: if this supplier ships the whole order, their courier collects all of it.
     const everything = bySupplier.size === 1 && lines.length === (order.items || []).length;
-    made += db.prepare(`INSERT OR IGNORE INTO purchase_orders (token, merchant_id, supplier_id, order_id, order_ref, lines, ship_to, cod_amount, total, cost)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(crypto.randomBytes(16).toString("hex"), merchantId, supplierId, order.id,
-      String(order.reference_id ?? order.id), JSON.stringify(lines), JSON.stringify(shipTo), cod ? (everything ? orderTotal : total) : null,
+    made += db.prepare(`INSERT OR IGNORE INTO purchase_orders (token, merchant_id, supplier_id, order_id, order_ref, lines, ship_to, salla_ship, cod_amount, total, cost)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(crypto.randomBytes(16).toString("hex"), merchantId, supplierId, order.id,
+      String(order.reference_id ?? order.id), JSON.stringify(lines), JSON.stringify(shipTo), JSON.stringify(sallaShip), cod ? (everything ? orderTotal : total) : null,
       total, lines.reduce((sum, l) => sum + l.cost, 0)).changes;
   }
   return made;
@@ -94,7 +102,7 @@ export function markShipped(po, input) {
 
 export async function recordShipment(poId) {
   const po = db.prepare("SELECT * FROM purchase_orders WHERE id = ?").get(poId);
-  const store = db.prepare("SELECT courier_id FROM stores WHERE merchant_id = ?").get(po.merchant_id);
+  const store = db.prepare("SELECT courier_id, store_email FROM stores WHERE merchant_id = ?").get(po.merchant_id);
   if (po.status !== "shipped") return;
   if (!store?.courier_id) {
     db.prepare("UPDATE purchase_orders SET sync_error = ? WHERE id = ?").run("no_courier", po.id);
@@ -103,15 +111,25 @@ export async function recordShipment(poId) {
   try {
     if (!po.shipment_id) {
       const lines = JSON.parse(po.lines);
+      const to = JSON.parse(po.ship_to), more = JSON.parse(po.salla_ship || "{}");
       const { data } = await sallaApi(po.merchant_id, "/shipments", { method: "POST", body: {
         order_id: po.order_id,
-        courier_id: store.courier_id,
+        courier_id: store.courier_id, // our own shipping company: an app can only create and update shipments under its own
+        // Salla requires the full receiver: a customer with no email gets the store's, so the shipment still goes through.
+        ship_to: {
+          name: to.name, email: more.email || store.store_email, phone: to.phone, country: more.country, city: to.city,
+          address_line: to.address, street_number: more.street_number, block: more.block, postal_code: to.postal_code,
+          ...(more.short_address ? { short_address: more.short_address } : {}),
+          ...(more.geo ? { geo_coordinates: { lat: more.geo.lat, lng: more.geo.lng } } : {}),
+        },
+        // The supplier's own warehouse isn't in Salla, so the store's branch stands in as the origin.
+        ship_from: { type: "branch", branch_id: more.branch_id },
         shipment_type: "shipment",
         payment_method: po.cod_amount != null ? "cod" : "pre_paid",
         ...(po.cod_amount != null ? { cash_on_delivery: { amount: po.cod_amount, currency: "SAR" } } : {}),
         external_company_name: po.carrier, // the courier the supplier really used
         packages: lines.map((l) => ({
-          item_id: l.item_id, name: l.name, sku: l.sku, quantity: l.quantity,
+          item_id: l.item_id, name: l.name, sku: l.sku || String(l.product_id), quantity: l.quantity, // Salla requires a SKU
           price: { amount: l.quantity ? l.price / l.quantity : l.price, currency: "SAR" },
           weight: { value: l.weight || 0.5, units: "kg" },
         })),

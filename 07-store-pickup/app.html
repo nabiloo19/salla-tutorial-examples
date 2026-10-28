@@ -193,7 +193,7 @@
     const hours = card(t("مواعيد الاستلام", "Pickup hours"), days,
       line(t("الساعات", "Hours"), t(`من ${time(config.opens_at)} إلى ${time(config.closes_at)}`, `${time(config.opens_at)} to ${time(config.closes_at)}`)),
       line(t("طول الفترة", "Time slots"), t(`كل ${minutes(config.slot_minutes)}`, `Every ${minutes(config.slot_minutes)}`)),
-      line(t("الإيقاف المؤقت", "Paused until"), config.paused_until ? date(config.paused_until) : t("غير موقوف", "Not paused")));
+      line(t("الإيقاف المؤقت", "Paused until"), config.paused_until > new Date().toISOString().slice(0, 10) ? date(config.paused_until) : t("غير موقوف", "Not paused")));
 
     // Fee and preparation
     const money = card(t("الرسوم والتجهيز", "Fee and preparation"),

@@ -107,7 +107,8 @@ app.get("/api/coupons", async (req, res) => {
   const planned = db.prepare("SELECT * FROM planned_coupons WHERE merchant_id = ? ORDER BY created_at DESC").all(req.merchantId);
   const coupons = await Promise.all(planned.map(async (row) => {
     const { status, json } = await salla(req.merchantId, "GET", `/coupons/${row.coupon_id}`);
-    if (status === 404) { // the merchant deleted it from the Coupons page in the dashboard
+    // Deleted from the Coupons page in the dashboard: Salla still returns it, with status "deleted"
+    if (status === 404 || json?.data?.status === "deleted") {
       db.prepare("DELETE FROM planned_coupons WHERE coupon_id = ?").run(row.coupon_id);
       log(req.merchantId, "removed", row.season, row.code);
       return null;

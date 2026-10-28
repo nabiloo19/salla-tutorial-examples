@@ -158,7 +158,7 @@
     head.append(el("span", "big", j.text), el("span", j.status === "new" ? "badge new" : "badge good", j.status === "new" ? t("جديد", "New") : t("طُبع", "Printed")));
     info.append(head,
       el("div", "meta", `${font.label} · ${color.label} · ${j.name || ""} × ${j.quantity}`),
-      el("div", "meta", `${j.customer_name || t("عميل", "Customer")} · ${t("طلب", "Order")} ${j.order_id} · ${when(j.created_at)}`));
+      el("div", "meta", `${j.customer_name || t("عميل", "Customer")} · ${t("طلب", "Order")} #${j.order_number || j.order_id} · ${when(j.created_at)}`));
     if (j.adjusted) info.append(el("div", "flag", t("طلب العميل خطًا أو لونًا غير متاح في متجرك، فاستخدمنا المتاح. تأكد معه.", "The order asked for a style your store doesn't have, so we used one you have. Check with the customer.")));
     if (j.status === "new") {
       const actions = el("div", "actions");

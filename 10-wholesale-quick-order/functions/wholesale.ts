@@ -7,7 +7,9 @@ export default async (context: Onboarding): Promise<Resp> => {
   // Arabic and Persian digits become Latin ones, so "١٠٠٠" and "1000" mean the same.
   const toLatin = (text: string) =>
     text.replace(/[٠-٩۰-۹]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(digit) % 10));
-  const tidy = (text: string) => toLatin(text).trim().replace(/\s+/g, " ").toLowerCase();
+  // Names match however they were typed: extra spaces, case, and ة/ه, أ/إ/آ/ا, ى/ي
+  const tidy = (text: string) =>
+    toLatin(text).trim().replace(/\s+/g, " ").toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
 
   // ---------- 1. Instant checks: no network, every field in one pass ----------
 

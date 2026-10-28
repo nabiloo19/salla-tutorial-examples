@@ -113,22 +113,30 @@
       if (busy) return;
       if (!input.value.trim()) { input.focus(); return S.notify.error(t("اكتب الاسم الذي تريد طباعته.", "Type the name to print.")); }
       busy = true;
-      fetch(BASE + "/api/store/" + storeId + "/products/" + productId + "/note", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: input.value, font: font.key, color: color.key }),
+      // A product with options (a size, say) needs the customer's choices from the theme's own options box.
+      var picker = document.querySelector("salla-product-options");
+      var options = {};
+      Promise.resolve(picker && picker.getSelectedOptionsData ? picker.getSelectedOptionsData() : {}).then(function (chosen) {
+        options = chosen || {};
+        if (Object.keys(options).some(function (k) { return options[k] === "" || options[k] == null; })) throw { error: "pick_options" };
+        return fetch(BASE + "/api/store/" + storeId + "/products/" + productId + "/note", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: input.value, font: font.key, color: color.key }),
+        });
       }).then(function (r) {
         return r.json().then(function (res) {
           if (!res.notes) throw res;
           // The note carries the name and the style. The merchant reads it on the order, and our server gets it in order.created.
-          return S.cart.addItem({ id: productId, quantity: 1, notes: res.notes });
+          return S.cart.addItem({ id: productId, quantity: 1, options: options, notes: res.notes });
         });
       }).then(function () {
         busy = false;
         S.notify.success(t("أُضيف المنتج مع الاسم إلى السلة", "Added to your cart with the name"));
       }).catch(function (err) {
         busy = false;
-        S.notify.error(err && err.error === "bad_text"
+        S.notify.error(err && err.error === "pick_options" ? t("اختر خيارات المنتج أولًا، مثل المقاس.", "Pick the product's options first, such as the size.")
+          : err && err.error === "bad_text"
           ? t("استخدم حروفًا وأرقامًا فقط، حتى " + cfg.max_chars + " حرفًا.", "Use letters and numbers only, up to " + cfg.max_chars + ".")
           : t("تعذّرت الإضافة، حاول مرة أخرى.", "Couldn't add it. Try again."));
       });

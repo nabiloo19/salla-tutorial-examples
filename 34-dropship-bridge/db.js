@@ -9,7 +9,8 @@ CREATE TABLE IF NOT EXISTS stores (
   refresh_token TEXT,
   expires_at INTEGER,
   store_name TEXT NOT NULL DEFAULT '',
-  courier_id INTEGER                   -- the shipping company supplier shipments are recorded under
+  store_email TEXT NOT NULL DEFAULT '',
+  courier_id INTEGER                   -- this app's own shipping company in the store: supplier shipments go under it
 );
 CREATE TABLE IF NOT EXISTS deliveries (hash TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS suppliers (
@@ -35,7 +36,8 @@ CREATE TABLE IF NOT EXISTS purchase_orders (
   order_id INTEGER NOT NULL,
   order_ref TEXT NOT NULL DEFAULT '',  -- the order number the customer sees
   lines TEXT NOT NULL,                 -- JSON: what this supplier ships
-  ship_to TEXT NOT NULL,               -- JSON: receiver and address
+  ship_to TEXT NOT NULL,               -- JSON: receiver and address, what the supplier sees
+  salla_ship TEXT NOT NULL DEFAULT '{}', -- JSON: the rest Salla needs for the shipment (email, coordinates, branch)
   cod_amount REAL,                     -- cash the supplier's courier collects, or null
   total REAL NOT NULL,
   cost REAL NOT NULL,

@@ -138,7 +138,9 @@ const pushBalance = (merchantId) => inQueue(merchantId, () => sendBalance(mercha
 
 // Read Salla's balance and line it up with ours. Salla's number is the one that is billed.
 const reconcileBalance = (merchantId) => inQueue(merchantId, async () => {
-  const { status, body } = await salla(merchantId, "GET", `/apps/${process.env.SALLA_APP_ID}/subscriptions`);
+  let { status, body } = await salla(merchantId, "GET", `/apps/${process.env.SALLA_APP_ID}/subscriptions`);
+  // An app that isn't published yet has no subscriptions to list, and Salla answers 404. On your demo store, treat that as no plan.
+  if (status === 404 && DEMO_CHECKS) ({ status, body } = { status: 200, body: { data: [] } });
   if (status !== 200) return console.error("subscriptions read failed", merchantId, status);
   const plan = (body.data ?? []).find((s) => s.item_type === "plan" && s.plan_type === "on_demand");
   db.prepare("INSERT OR IGNORE INTO wallet (merchant_id) VALUES (?)").run(merchantId);
@@ -302,7 +304,7 @@ async function handle({ event, merchant, data, created_at }) {
     return reconcileBalance(merchant);
   }
 
-  if (event.startsWith("app.subscription.") && data.item_type === "plan") {
+  if (event.startsWith("app.subscription.") && (data.item_type ?? "plan") === "plan") { // plan events can leave item_type out
     return reconcileBalance(merchant); // a new or renewed Pay As You Go plan changes the balance
   }
 
@@ -310,7 +312,9 @@ async function handle({ event, merchant, data, created_at }) {
     const subId = String(data.subscription_id ?? data.id);
     if (event === "app.subscription.started") {
       const period = Number(data.plan_period) || 1;
-      const start = data.start_date ? new Date(data.start_date).toISOString() : new Date().toISOString();
+      // Salla writes times in Riyadh time with no zone ("2026-10-25 15:31:32"); a purchase often has no start_date at all.
+      const s = String(data.start_date ?? "");
+      const start = (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s) ? new Date(s.replace(" ", "T") + "+03:00") : s ? new Date(s) : new Date()).toISOString();
       db.prepare(`INSERT INTO addons (merchant_id, slug, subscription_id, status, period_months, next_due)
         VALUES (?, ?, ?, 'active', ?, ?)
         ON CONFLICT(merchant_id, slug) DO UPDATE SET subscription_id = excluded.subscription_id, status = 'active',

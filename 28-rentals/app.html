@@ -121,6 +121,7 @@
     needs_deposits_addon: t("التأمين والغرامات تحتاج إضافة «التأمين وغرامات التأخير»", "Deposits need the deposits add-on"),
     bad_values: t("تحقق من القيم المدخلة", "Check the values"),
     salla_unavailable: t("تعذر الوصول إلى سلة، حاول بعد قليل", "Couldn't reach Salla, try again shortly"),
+    not_checked: t("لم تؤكد سلة اشتراكك الآن. صلاحياتك كما هي.", "Salla couldn't confirm your subscription right now. Nothing has changed."),
   };
 
   // What the merchant can buy, in their words. The keys match billing.js.
@@ -206,7 +207,7 @@
     const info = el("div", "info");
     const [tone, text] = bookingState(b);
     info.append(head(b.name || t("منتج محذوف", "Removed product"), tone, text),
-      el("div", "meta", `${b.customer_name || t("عميل", "Customer")} · ${t("طلب", "Order")} ${b.order_id} · ${day(b.start_date)} ← ${day(b.end_date)} (${b.days} ${t("أيام", "days")})`));
+      el("div", "meta", `${b.customer_name || t("عميل", "Customer")} · ${t("طلب", "Order")} ${b.order_id} · ${day(b.start_date)} ${t("←", "→")} ${day(b.end_date)} (${b.days} ${b.days === 1 ? t("يوم", "day") : t("أيام", "days")})`));
     if (b.paid_days != null && b.paid_days < b.days) {
       info.append(el("div", "flag", t(`دفع ثمن ${b.paid_days} من ${b.days} أيام، راجع الطلب`, `Paid for ${b.paid_days} of ${b.days} days, check the order`)));
     }
@@ -245,7 +246,7 @@
     const row = el("div", "row");
     const info = el("div", "info");
     info.append(head(i.name, i.rentable ? "good" : "bad", i.rentable ? t("متاح للتأجير", "Rentable") : t("متوقف", "Paused")),
-      el("div", "meta", `${money(i.price)} ${t("لليوم", "a day")} · ${i.units} ${t("قطعة", "units")} · ${t("أقل مدة", "min")} ${i.min_days} ${t("أيام", "days")}` +
+      el("div", "meta", `${money(i.price)} ${t("لليوم", "a day")} · ${i.units} ${t("قطعة", i.units === 1 ? "unit" : "units")} · ${t("أقل مدة", "min")} ${i.min_days} ${i.min_days === 1 ? t("يوم", "day") : t("أيام", "days")}` +
         (i.late_fee ? ` · ${t("غرامة", "late fee")} ${money(i.late_fee)}` : "") + (i.deposit_product_id ? ` · ${t("بتأمين", "with deposit")}` : "")));
     if (!i.rentable) info.append(el("div", "flag", data.features.includes("rentals")
       ? t("خارج حد باقتك (5 منتجات). أضف «منتجات بلا حد» لتفعيله.", "Over your plan's 5 products. Add Unlimited products to turn it on.")

@@ -152,7 +152,7 @@
       const fill = el("i");
       fill.style.width = `${Math.max(4, Math.round((p.sold / most) * 100))}%`;
       bar.append(fill);
-      info.append(el("div", "name", p.name), el("div", "meta", t(`في ${num(p.orders)} طلب`, `in ${num(p.orders)} orders`)), bar);
+      info.append(el("div", "name", p.name), el("div", "meta", t(`في ${num(p.orders)} طلب`, `in ${num(p.orders)} ${p.orders === 1 ? "order" : "orders"}`)), bar);
       const end = el("div", "end");
       end.append(el("b", "", num(p.sold)), el("span", "", t("قطعة", "sold")));
       row.append(el("div", i < 3 ? "rank top" : "rank", num(i + 1)), thumb, info, end);

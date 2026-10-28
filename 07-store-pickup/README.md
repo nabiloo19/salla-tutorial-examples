@@ -42,7 +42,7 @@ npm test
 1. Install the app on your demo store. Salla sends `app.store.authorize` and the server logs `Saved tokens for store ...`.
 2. Open the app's settings in the store dashboard, fill in every field and save. The server logs `Saved pickup settings for store ...`.
 3. Open the app's page in the dashboard. You see whether pickup is open now, your days and hours, the fee, the contact details and a preview of the pickup badge.
-4. Untick every pickup day and save. Click **Refresh** on the page: it shows a warning that customers can't use pickup.
+4. Untick every pickup day and try to save. Salla refuses ("اختر قيمة واحدة على الأقل") because the field is required.
 
 ## Files
 

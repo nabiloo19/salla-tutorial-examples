@@ -129,7 +129,6 @@ function setAction(name) {
       title: t("إنشاء الكوبون", "Create coupon"),
       value: "create",
       icon: "hgi hgi-stroke hgi-tick-02",
-      extendedActions: [{ title: t("إلغاء", "Cancel"), value: "cancel" }],
     });
   } else {
     embedded.nav.setAction({ title: t("كوبون جديد", "New coupon"), value: "new", icon: "hgi hgi-stroke hgi-add-01" });
@@ -139,7 +138,6 @@ function setAction(name) {
 function onAction(value) {
   if (value === "new") go("new");
   if (value === "create") createCoupon();
-  if (value === "cancel") go("coupons");
 }
 
 // Small helpers. Anything from data goes in as text, never as HTML.

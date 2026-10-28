@@ -96,6 +96,7 @@ async function verifyReportToken(token) {
   });
   if (!res.ok) return null;
   const { data } = await res.json();
+  if (String(data?.app_id) !== String(process.env.SALLA_APP_ID)) return null; // a token minted for another app
   return data; // { store_id, app_id, user_id, partner_id, exp }
 }
 
@@ -125,7 +126,7 @@ app.use("/reports", (req, res, next) => {
 });
 
 app.get("/reports/sales-trend", async (req, res) => {
-  const token = String(req.get("Authorization") || "").replace(/^Bearer /, "");
+  const token = String(req.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   const auth = token ? await verifyReportToken(token) : null;
   if (!auth?.store_id) return res.status(401).json({ error: "unauthorized" });
 

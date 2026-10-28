@@ -41,8 +41,12 @@
       text.appendChild(el("span", "", t("نعلن الفائز قريبًا. " + r.entries + " طلب مشارك.", "Winner coming soon. " + r.entries + " orders entered.")));
     } else {
       text.appendChild(el("b", "", t("ادخل السحب على " + r.prize, "Win " + r.prize)));
-      text.appendChild(el("span", "", t("كل " + money(r.every_amount) + " في طلبك = فرصة للفوز. ", "Every " + money(r.every_amount) + " in your order = one chance. ") +
-        (r.entries ? t(r.entries + " طلب مشارك حتى الآن.", r.entries + " orders so far.") : t("كن أول المشاركين.", "Be the first to enter."))));
+      var rule = el("span", "", t("كل ", "Every "));
+      var amount = el("span");
+      amount.innerHTML = money(r.every_amount); // money() returns HTML (the riyal icon), so it goes in as HTML, never as text
+      rule.append(amount, t(" في طلبك = فرصة للفوز. ", " in your order = one chance. ") +
+        (r.entries ? t(r.entries + " طلب مشارك حتى الآن.", r.entries + " orders so far.") : t("كن أول المشاركين.", "Be the first to enter.")));
+      text.appendChild(rule);
       var left = el("span", "rd-time", timeLeft(r.ends_at) || "");
       text.appendChild(left);
       var timer = setInterval(function () {

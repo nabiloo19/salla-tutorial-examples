@@ -15,9 +15,12 @@ export async function enableRecurring(merchantId) {
   db.prepare("UPDATE stores SET recurring_on = 1 WHERE merchant_id = ?").run(merchantId);
 }
 
+const GROUP_NAME = "نادي VIP";
+
 function couponBody(c, expires) {
   return {
     code: c.code, type: "percentage", amount: c.discount, maximum_amount: c.max_discount, free_shipping: Boolean(c.free_shipping),
+    exclude_sale_products: false, // Salla requires this field, though the reference doesn't mark it
     list_include_groups: [c.group_id], start_date: day(Date.now()), expiry_date: expires,
   };
 }
@@ -34,8 +37,11 @@ export async function saveClub(merchantId, input) {
   const { data: p } = await sallaApi(merchantId, `/products/${productId}`); // its price is the monthly fee
   const club = db.prepare("SELECT * FROM clubs WHERE merchant_id = ?").get(merchantId);
 
-  // One group per store, made once. Customers in it are the members.
-  const groupId = club?.group_id ?? (await sallaApi(merchantId, "/customers/groups", { method: "POST", body: { name: "نادي VIP" } })).data.id;
+  // One group per store, made once. Customers in it are the members. A launch that failed halfway
+  // may already have made it, and Salla refuses a second group with the same name, so look first.
+  const groupId = club?.group_id
+    ?? (await sallaApi(merchantId, "/customers/groups")).data?.find((g) => g.name === GROUP_NAME)?.id
+    ?? (await sallaApi(merchantId, "/customers/groups", { method: "POST", body: { name: GROUP_NAME } })).data.id;
 
   // The coupon carries the benefits. Only customers in the group can use it, so the code can be public.
   const expires = day(Date.now() + 365 * DAY);
@@ -117,7 +123,8 @@ export function memberCancelled(merchantId, data) {
 export async function cancelMembership(merchantId, subscriptionId) {
   const m = db.prepare("SELECT * FROM members WHERE subscription_id = ? AND merchant_id = ?").get(subscriptionId, merchantId);
   if (!m || !["active", "failed"].includes(m.status)) return false;
-  await sallaApi(merchantId, `/subscriptions/${m.subscription_id}`, { method: "DELETE" }); // no more charges; it can't be restarted
+  // No more charges; it can't be restarted. 404: Salla already ended it (a missed event), so carry on.
+  await sallaApi(merchantId, `/subscriptions/${m.subscription_id}`, { method: "DELETE" }).catch((err) => { if (err.status !== 404) throw err; });
   memberCancelled(merchantId, { id: m.subscription_id });
   return true;
 }

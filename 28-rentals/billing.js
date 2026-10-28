@@ -36,7 +36,7 @@ const saveItem = db.prepare(`
 
 export function applyBillingEvent(evt) {
   const d = evt.data;
-  const itemType = d.item_type || "plan"; // trial payloads have no item_type: a trial is always for the plan
+  const itemType = d.item_type || "plan"; // trial and plan payloads can leave item_type out: then it is the plan
   const itemSlug = d.item_slug || "";
   const stored = findItem.get(evt.merchant, itemType, itemSlug);
 
@@ -60,9 +60,14 @@ export function applyBillingEvent(evt) {
 }
 
 // 3. The access check. Every paid feature asks this, and it only reads stored state.
+// Salla sends times in Riyadh time with no zone ("2026-10-25 14:04:01"), or a bare date.
+// Read them as +03:00, or a server running in UTC would be 3 hours off.
 function endOf(date) {
   if (!date) return null;
-  return new Date(/^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T23:59:59Z` : date); // a bare date means "through that day"
+  const s = String(date);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return new Date(`${s}T23:59:59+03:00`); // a bare date means "through that day"
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(s)) return new Date(`${s.replace(" ", "T")}+03:00`);
+  return new Date(s);
 }
 
 export function isUsable(item, now = new Date()) {

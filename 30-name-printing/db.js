@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS print_jobs (
   id INTEGER PRIMARY KEY,
   merchant_id INTEGER NOT NULL,
   order_id INTEGER NOT NULL,
+  order_number TEXT NOT NULL DEFAULT '', -- reference_id: the number the merchant sees in the dashboard
   product_id INTEGER NOT NULL,
   quantity INTEGER NOT NULL,
   text TEXT NOT NULL,

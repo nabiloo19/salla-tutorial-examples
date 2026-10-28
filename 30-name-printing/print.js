@@ -70,8 +70,8 @@ export function captureOrder(merchantId, order) {
     // A note is typed in a browser, so it can ask for anything. Check it against what this store has.
     const font = allowed.fonts.find((f) => f.key === wanted.font);
     const color = allowed.colors.find((c) => c.key === wanted.color);
-    jobs += db.prepare(`INSERT OR IGNORE INTO print_jobs (merchant_id, order_id, product_id, quantity, text, font, color, adjusted, customer_name)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(merchantId, order.id, product.product_id, Math.max(1, Number(line.quantity) || 1), text,
+    jobs += db.prepare(`INSERT OR IGNORE INTO print_jobs (merchant_id, order_id, order_number, product_id, quantity, text, font, color, adjusted, customer_name)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(merchantId, order.id, String(order.reference_id ?? order.id), product.product_id, Math.max(1, Number(line.quantity) || 1), text,
       (font ?? allowed.fonts[0]).key, (color ?? allowed.colors[0]).key, font && color ? 0 : 1,
       String(order.customer?.first_name || "").slice(0, 40)).changes;
   }

@@ -40,6 +40,7 @@ let saved: any = null;
 const choice = (value: string) => [{ label: value === "amount" ? "مبلغ (ر.س)" : "عدد قطع", value }];
 const samples: [string, string, any, any][] = [
   ["Arabic digits, extra spaces", "normal", { wholesale_group: "  عملاء   الجملة ", minimum_type: choice("amount"), minimum_value: "١٬٥٠٠" }, { function_secret: "s" }],
+  ["Typed with ه instead of ة: still the same group", "normal", { wholesale_group: "عملاء الجمله", minimum_type: choice("amount"), minimum_value: "1000" }, { function_secret: "s" }],
   ["Group on page 2, by quantity", "normal", { wholesale_group: "golden customers", minimum_type: choice("quantity"), minimum_value: "24" }, { function_secret: "s" }],
   ["Empty form", "normal", { wholesale_group: "", minimum_type: [], minimum_value: "" }, { function_secret: "s" }],
   ["Unknown group and a negative minimum", "normal", { wholesale_group: "التجار", minimum_type: choice("amount"), minimum_value: "-5" }, { function_secret: "s" }],

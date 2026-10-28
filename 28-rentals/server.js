@@ -107,7 +107,12 @@ function statusFor(merchantId) {
 merchant.get("/status", (req, res) => res.json(statusFor(req.merchantId)));
 
 merchant.post("/sync", async (req, res, next) => {
-  try { await reconcile(req.merchantId); res.json(statusFor(req.merchantId)); } catch (err) { next(err); }
+  try { await reconcile(req.merchantId); res.json(statusFor(req.merchantId)); }
+  catch (err) {
+    // Salla answered but would not list this store's subscriptions: nothing changes, say so plainly.
+    if (err.status === 404) return res.status(409).json({ error: "not_checked" });
+    next(err);
+  }
 });
 
 merchant.get("/products", async (req, res, next) => {

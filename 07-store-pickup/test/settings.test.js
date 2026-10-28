@@ -75,7 +75,7 @@ test("bad or empty values fall back safely", () => {
   assert.equal(c.badge_color, DEFAULTS.badge_color);
   assert.equal(c.opens_at, "09:00");
   assert.equal(c.paused_until, "");
-  assert.deepEqual(c.pickup_days, []); // the merchant unticked every day
+  assert.deepEqual(c.pickup_days, []); // settings that arrive with no days
   assert.deepEqual(c.pickup_note, { ar: "", en: "" });
 });
 

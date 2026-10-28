@@ -9,7 +9,8 @@ export const PLANS = [
 export const TRIAL_DRAWS = 1;
 
 function planFor(d) {
-  const listPrice = Number(d.price_before_discount ?? d.price); // a coupon lowers price, not price_before_discount
+  // A coupon lowers price, not price_before_discount. With no discount, price_before_discount can be 0.
+  const listPrice = Number(d.price_before_discount) || Number(d.price);
   const match = PLANS.find((p) => p.price === listPrice);
   if (match) return match.key;
   console.warn("No plan matches price", d.price_before_discount, d.price, d.plan_name); // a new price you haven't added yet
@@ -51,9 +52,15 @@ export function applyBillingEvent(evt) {
 }
 
 // 3. The quota: how many draws this store has in its current period, and how many it used.
-function endOf(date) {
-  return new Date(/^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T23:59:59Z` : date); // a bare date means "through that day"
+// Salla sends times in Riyadh time with no zone ("2026-10-25 14:04:01"), or a bare date.
+// Read them as +03:00, or a server running in UTC would be 3 hours off.
+function sallaTime(value, endOfDay = false) {
+  const s = String(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return new Date(`${s}T${endOfDay ? "23:59:59" : "00:00:00"}+03:00`); // a bare date means "through that day"
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(s)) return new Date(`${s.replace(" ", "T")}+03:00`);
+  return new Date(s);
 }
+const endOf = (date) => sallaTime(date, true);
 
 function usable(p, now) {
   if (!p) return false;
@@ -70,7 +77,7 @@ export function quota(merchantId, now = new Date()) {
 
   // The period is the plan's billing period, so the count starts again when the plan renews.
   // No usable start date (some plans have none): count from the 1st of this month instead.
-  let from = p?.start_date ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(p.start_date) ? `${p.start_date}T00:00:00Z` : p.start_date) : null;
+  let from = p?.start_date ? sallaTime(p.start_date) : null;
   if (!from || from > now) from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const used = db.prepare("SELECT COUNT(*) AS n FROM draws WHERE merchant_id = ? AND drawn_at >= ?").get(merchantId, from.toISOString()).n;
 

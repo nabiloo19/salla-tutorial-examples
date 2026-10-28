@@ -86,14 +86,20 @@
 
   function itemCard(list, item, rerender) {
     var card = el("article", "gr-item");
-    var img = el("img");
-    img.src = item.image || "";
-    img.alt = item.name;
-    img.loading = "lazy";
-    card.appendChild(img);
+    if (item.image) { // some products have no picture
+      var img = el("img");
+      img.src = item.image;
+      img.alt = item.name;
+      img.loading = "lazy";
+      card.appendChild(img);
+    }
     var body = el("div", "gr-item-body");
     body.appendChild(el("h3", "gr-item-name", item.name));
-    if (item.price != null) body.appendChild(el("div", "gr-price", money(item.price)));
+    if (item.price != null) {
+      var price = el("div", "gr-price");
+      price.innerHTML = money(item.price); // salla.money() returns HTML: the riyal sign is an icon
+      body.appendChild(price);
+    }
 
     var done = item.bought >= item.wanted;
     var badge = el("span", "gr-badge" + (done ? " gr-badge-done" : ""));

@@ -154,7 +154,7 @@
     if (o.status === "shipped") info.append(el("div", "meta", `${o.carrier} · ${o.tracking_number}`));
     if (o.status === "shipped" && o.sync_error) {
       info.append(el("div", "flag", o.sync_error === "no_courier"
-        ? t("لم نسجّل الشحنة في الطلب: اختر شركة الشحن في الأعلى ثم أعد المحاولة.", "Not on the order yet: pick the shipping company above, then try again.")
+        ? t("لم نجد شركة الشحن الخاصة بالتطبيق في متجرك: أعد تثبيت التطبيق ثم أعد المحاولة.", "The app's shipping company isn't in your store yet: reinstall the app, then try again.")
         : t("رفضت سلة تسجيل الشحنة: ", "Salla refused the shipment: ") + o.sync_error));
     } else if (o.status === "shipped" && o.shipment_id) {
       info.append(el("div", "meta", t("سُجّل التتبع في الطلب، ويراه العميل.", "Tracking is on the order, and the customer sees it.")));
@@ -290,26 +290,6 @@
     return card;
   }
 
-  // Supplier shipments are recorded under one of the store's shipping companies.
-  async function courierNotice() {
-    const box = el("div", "notice");
-    box.append(el("strong", "", t("اختر شركة الشحن لشحنات الموردين", "Pick the shipping company for supplier shipments")),
-      el("span", "meta", t("نسجّل كل شحنة من المورد في الطلب تحتها، مع اسم شركة المورد ورقم التتبع. يناسبها شركة شحن خاصة تضيفها في إعدادات الشحن، مثل «شحن المورد».", "Each supplier shipment is recorded on the order under it, with the supplier's courier and tracking number. A custom company you add in shipping settings, such as \"Supplier shipping\", fits best.")));
-    const select = el("select");
-    const save = el("button", "btn primary", t("احفظ", "Save"));
-    const row = el("div", "actions");
-    row.append(select, save);
-    box.append(row);
-    try {
-      const list = await api("GET", "/couriers");
-      for (const c of list) { const o = el("option", "", c.name); o.value = c.id; select.append(o); }
-    } catch (err) { embedded.ui.toast.error(err.message); }
-    save.onclick = async () => {
-      try { data = await api("POST", "/courier", { courier_id: Number(select.value) }); render(); } catch (err) { embedded.ui.toast.error(err.message); }
-    };
-    return box;
-  }
-
   function stat(value, label, tone) {
     const box = el("div", tone ? `stat ${tone}` : "stat");
     box.append(el("b", "", String(value)), el("span", "", label));
@@ -323,7 +303,6 @@
     const stats = el("div", "stats");
     stats.append(stat(open, t("عند الموردين", "With suppliers")), stat(trouble, t("تحتاج انتباهك", "Need you"), trouble ? "warning" : ""), stat(money(profit), t("ربح الطلبات المشحونة", "Profit on shipped")));
     const parts = [stats];
-    if (!data.courier_id) parts.push(await courierNotice());
 
     const tabs = el("div", "tabs");
     tabs.setAttribute("role", "tablist");

@@ -168,10 +168,7 @@
 
   function handle(g) {
     if (g.httpStatus === 401) return login(); // the login token has expired: log in again
-    if (g.id && g.id !== groupId) {
-      groupId = g.id;
-      history.replaceState(null, "", shareLink(g.id)); // the address bar now holds the share link
-    }
+    if (g.id) groupId = g.id; // snippets may not change the address bar, so the share buttons carry the link
     var note = g.error === "completed" ? t("سبقك آخر شخص واكتملت المجموعة.", "Someone took the last seat.") : "";
     render(deal, g.id ? g : null, note);
   }

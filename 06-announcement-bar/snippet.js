@@ -1,6 +1,7 @@
 salla.onReady(function () {
   var enabled = salla.config.get("app.bar_enabled");
-  if (enabled === false || enabled === "false") return;
+  // A switch that is off reaches the store as "" (an empty string), not false
+  if (!enabled || enabled === "false") return;
 
   var message = salla.config.get("app.bar_message");
   // Multi-language fields can arrive as { ar: "...", en: "..." }

@@ -30,15 +30,17 @@
     too_short: t("أقل مدة للتأجير أطول من ذلك.", "The minimum rental is longer than that."),
     too_long: t("أطول مدة للتأجير 60 يومًا.", "The longest rental is 60 days."),
     too_many: t("محاولات كثيرة، انتظر قليلًا ثم جرّب.", "Too many tries. Wait a moment and try again."),
+    pick_options: t("اختر المقاس أو الخيارات أولًا.", "Pick the size or options first."),
   };
 
   // ---------- the product page: pick dates, see the price, book ----------
 
   function rentBox(storeId, productId, info) {
     // A rental is booked through our dates, so the theme's own add-to-cart button and quantity go.
+    // The options box (a size, say) stays: the customer still picks those.
     var form = document.querySelector("salla-add-product-button");
     form = form && (form.closest("form") || form);
-    var hidden = document.querySelectorAll("salla-add-product-button, salla-quantity-input, salla-product-options");
+    var hidden = document.querySelectorAll("salla-add-product-button, salla-quantity-input");
     hidden.forEach(function (n) { n.style.display = "none"; });
 
     var box = el("section", "rn-box");
@@ -52,8 +54,11 @@
     head.appendChild(badge);
     var text = el("div");
     text.appendChild(el("div", "rn-title", t("استأجره بالأيام", "Rent it by the day")));
-    text.appendChild(el("p", "rn-text", money(info.price) + " " + t("لليوم", "a day") +
-      (info.min_days > 1 ? " · " + t("أقل مدة " + info.min_days + " أيام", "at least " + info.min_days + " days") : "")));
+    var price = el("p", "rn-text");
+    // money() returns HTML (the riyal icon), so it goes in as HTML, never as text.
+    price.innerHTML = money(info.price) + " " + t("لليوم", "a day") +
+      (info.min_days > 1 ? " · " + t("أقل مدة " + info.min_days + " أيام", "at least " + info.min_days + " days") : "");
+    text.appendChild(price);
     head.appendChild(text);
     box.appendChild(head);
 
@@ -107,8 +112,11 @@
       summary.replaceChildren();
       summary.classList.toggle("rn-bad", Boolean(p.error));
       if (p.error) { summary.appendChild(el("span", "", p.error)); return; }
-      summary.appendChild(el("span", "", p.days + " " + t(p.days === 1 ? "يوم" : "أيام", p.days === 1 ? "day" : "days") + " × " + money(info.price)));
-      summary.appendChild(el("b", "", money(p.days * info.price)));
+      var line = el("span");
+      line.innerHTML = p.days + " " + t(p.days === 1 ? "يوم" : "أيام", p.days === 1 ? "day" : "days") + " × " + money(info.price);
+      var total = el("b");
+      total.innerHTML = money(p.days * info.price);
+      summary.append(line, total);
       if (info.deposit) summary.appendChild(el("small", "", t("يُضاف تأمين يُسترد عند إرجاع المنتج", "A refundable deposit is added")));
     }
     from.input.addEventListener("change", update);
@@ -120,15 +128,22 @@
       var p = picked();
       if (p.error || busy) return;
       busy = true;
-      fetch(BASE + "/api/store/" + storeId + "/holds", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ product_id: productId, start: p.start, end: p.end }),
+      // A product with options needs the customer's choices from the theme's own options box.
+      var picker = document.querySelector("salla-product-options");
+      var options = {};
+      Promise.resolve(picker && picker.getSelectedOptionsData ? picker.getSelectedOptionsData() : {}).then(function (chosen) {
+        options = chosen || {};
+        if (Object.keys(options).some(function (k) { return options[k] === "" || options[k] == null; })) throw { error: "pick_options" };
+        return fetch(BASE + "/api/store/" + storeId + "/holds", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ product_id: productId, start: p.start, end: p.end }),
+        });
       }).then(function (r) {
         return r.json().then(function (res) {
           if (r.status !== 201) throw res;
           // One unit of this product is one day. The note carries the booking code back to us in order.created.
-          return S.cart.addItem({ id: productId, quantity: res.days, notes: res.notes }).then(function () {
+          return S.cart.addItem({ id: productId, quantity: res.days, options: options, notes: res.notes }).then(function () {
             if (res.deposit_product_id) return S.cart.addItem({ id: res.deposit_product_id, quantity: 1, notes: "#RENT-" + res.code });
           });
         });

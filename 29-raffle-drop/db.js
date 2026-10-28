@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS entries (
   raffle_id INTEGER NOT NULL,
   merchant_id INTEGER NOT NULL,
   order_id INTEGER NOT NULL,
+  order_number TEXT NOT NULL DEFAULT '',  -- reference_id: the number the merchant sees in the dashboard
   customer_id INTEGER,
   first_name TEXT NOT NULL DEFAULT '',
   last_name TEXT NOT NULL DEFAULT '',

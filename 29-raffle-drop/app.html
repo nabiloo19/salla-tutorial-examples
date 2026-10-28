@@ -164,8 +164,8 @@
       tel.dir = "ltr";
       box.append(tel);
     }
-    box.append(el("span", "meta", t(`طلب ${d.order_id} · الرقم المسحوب ${d.ticket + 1} من ${d.total_chances} فرصة · ${when(d.drawn_at)}`,
-      `Order ${d.order_id} · ticket ${d.ticket + 1} of ${d.total_chances} chances · ${when(d.drawn_at)}`)));
+    box.append(el("span", "meta", t(`طلب #${d.order_number || d.order_id} · الرقم المسحوب ${d.ticket + 1} من ${d.total_chances} فرصة · ${when(d.drawn_at)}`,
+      `Order #${d.order_number || d.order_id} · ticket ${d.ticket + 1} of ${d.total_chances} ${d.total_chances === 1 ? "chance" : "chances"} · ${when(d.drawn_at)}`)));
     if (d.void) box.append(el("span", "badge bad", t("أُلغي الطلب بعد السحب", "Order cancelled after the draw")));
     return box;
   }
@@ -229,8 +229,8 @@
       for (const e of data.entries.slice(0, 20)) {
         const row = el("div", "row");
         const grow = el("div", "grow");
-        grow.append(el("div", "name", fullName(e)), el("div", "meta", t(`طلب ${e.order_id}`, `Order ${e.order_id}`)));
-        row.append(grow, el("span", e.void ? "badge bad" : "badge good", e.void ? t("ملغى", "Void") : t(`${e.chances} فرص`, `${e.chances} chances`)));
+        grow.append(el("div", "name", fullName(e)), el("div", "meta", t(`طلب #${e.order_number}`, `Order #${e.order_number}`)));
+        row.append(grow, el("span", e.void ? "badge bad" : "badge good", e.void ? t("ملغى", "Void") : (e.chances === 1 ? t("فرصة واحدة", "1 chance") : t(`${e.chances} فرص`, `${e.chances} chances`))));
         card.append(row);
       }
     } else {

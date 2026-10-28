@@ -45,7 +45,8 @@ CREATE TABLE IF NOT EXISTS charges (
 )`);
 
 // ---------- Dates: Salla sends ISO dates; we keep them as UTC ISO strings ----------
-const iso = (d) => new Date(d).toISOString();
+// Salla sends times with a zone ("2025-11-11T09:00:00+03:00"), or in Riyadh time with none ("2026-10-25 15:31:32").
+const iso = (d) => new Date(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(d) ? d.replace(" ", "T") + "+03:00" : d).toISOString();
 
 function addInterval(isoDate, unit, count) {
   const d = new Date(isoDate);
@@ -271,9 +272,12 @@ async function chargeOne(sub) {
 
   try {
     const r = await salla(sub.merchant_id, "POST", `/subscriptions/${sub.id}/charge`);
-    mark("sent");
-    // A refusal is a failed attempt. A 200 only means "accepted": the webhook says how it ended.
-    if (!r.ok) chargeFailed(sub.id, r.json?.error?.message || `HTTP ${r.status}`);
+    // 404: Salla has no such subscription (cancelled or removed). Retrying can never work, so stop.
+    if (r.status === 404) mark("failed", r.json?.error?.message || "HTTP 404");
+    else mark("sent");
+    if (r.status === 404) db.prepare("UPDATE subscriptions SET status = 'cancelled', next_try_at = NULL, last_error = ? WHERE id = ?").run(r.json?.error?.message || "HTTP 404", sub.id);
+    // Any other refusal is a failed attempt. A 200 only means "accepted": the webhook says how it ended.
+    else if (!r.ok) chargeFailed(sub.id, r.json?.error?.message || `HTTP ${r.status}`);
   } catch (err) {
     // No answer at all: we can't know if Salla charged, so we never retry blindly.
     // The subscription stays "charging" until the webhook arrives.

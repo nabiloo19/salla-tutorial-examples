@@ -29,9 +29,13 @@ const handleDelivery = db.transaction((hash, evt) => {
       ON CONFLICT (merchant_id) DO UPDATE SET access_token = excluded.access_token,
         refresh_token = excluded.refresh_token, expires_at = excluded.expires_at`)
       .run(m, access_token, refresh_token, expires * 1000);
-    return async () => { // the store's name, for the supplier's page
-      const { data } = await sallaApi(m, "/store/info");
-      db.prepare("UPDATE stores SET store_name = ? WHERE merchant_id = ?").run(String(data.name || ""), m);
+    return async () => {
+      const { data } = await sallaApi(m, "/store/info"); // the name for the supplier's page, the email as a fallback for shipments
+      // A shipping app gets its own shipping company in every store that installs it. Supplier shipments go under it.
+      const { data: companies } = await sallaApi(m, "/shipping/companies");
+      const own = companies.find((c) => String(c.app_id) === String(process.env.SALLA_APP_ID));
+      db.prepare("UPDATE stores SET store_name = ?, store_email = ?, courier_id = ? WHERE merchant_id = ?")
+        .run(String(data.name || ""), String(data.email || ""), own?.id ?? null, m);
     };
   }
   if (evt.event === "order.created") splitOrder(m, evt.data);
@@ -87,26 +91,11 @@ function statusFor(m) {
     orders: db.prepare(`SELECT p.*, s.name AS supplier_name, s.phone AS supplier_phone FROM purchase_orders p
       JOIN suppliers s ON s.id = p.supplier_id WHERE p.merchant_id = ?
       ORDER BY p.status IN ('shipped', 'cancelled'), p.id DESC LIMIT 100`).all(m)
-      .map((p) => ({ ...p, lines: JSON.parse(p.lines), ship_to: JSON.parse(p.ship_to), link: `${process.env.PUBLIC_URL}/po/${p.token}`, token: undefined })),
+      .map((p) => ({ ...p, lines: JSON.parse(p.lines), ship_to: JSON.parse(p.ship_to), salla_ship: undefined, link: `${process.env.PUBLIC_URL}/po/${p.token}`, token: undefined })),
   };
 }
 
 merchant.get("/status", (req, res) => res.json(statusFor(req.merchantId)));
-
-// The shipping companies the store has. Supplier shipments are recorded under the one the merchant picks.
-merchant.get("/couriers", async (req, res, next) => {
-  try {
-    const { data } = await sallaApi(req.merchantId, "/shipping/companies");
-    res.json(data.map((c) => ({ id: c.id, name: c.name, activation_type: c.activation_type })));
-  } catch (err) { next(err); }
-});
-
-merchant.post("/courier", (req, res) => {
-  const id = Number(req.body?.courier_id);
-  if (!(id > 0)) return res.status(422).json({ error: "bad_values" });
-  db.prepare("UPDATE stores SET courier_id = ? WHERE merchant_id = ?").run(id, req.merchantId);
-  res.json(statusFor(req.merchantId));
-});
 
 merchant.post("/suppliers", (req, res) => {
   const name = String(req.body?.name || "").trim().slice(0, 60);

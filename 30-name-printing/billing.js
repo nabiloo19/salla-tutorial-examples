@@ -28,8 +28,13 @@ export function applyBillingEvent(evt) {
     .run(evt.merchant, itemType, itemSlug, STATUS_FOR[evt.event], d.end_date ?? d.renew_date ?? null, evt.created_at);
 }
 
+// Salla sends times in Riyadh time with no zone ("2026-10-25 14:04:01"), or a bare date.
+// Read them as +03:00, or a server running in UTC would be 3 hours off.
 function endOf(date) {
-  return new Date(/^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T23:59:59Z` : date);
+  const s = String(date);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return new Date(`${s}T23:59:59+03:00`); // a bare date means "through that day"
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(s)) return new Date(`${s.replace(" ", "T")}+03:00`);
+  return new Date(s);
 }
 
 function isUsable(item, now = new Date()) {

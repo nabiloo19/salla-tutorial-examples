@@ -8,7 +8,7 @@
   {"id": "pickup_fee", "type": "number", "format": "float", "inputType": "number", "label": "رسوم الاستلام بالريال", "value": 0, "minimum": 0, "maximum": 100, "step": 0.5, "required": true, "public": true},
   {"id": "opens_at", "type": "string", "format": "time", "label": "يبدأ الاستلام الساعة", "value": "09:00", "required": true, "public": true},
   {"id": "closes_at", "type": "string", "format": "time", "label": "ينتهي الاستلام الساعة", "value": "22:00", "required": true, "public": true},
-  {"id": "paused_until", "type": "string", "format": "date", "label": "إيقاف الاستلام مؤقتا حتى", "required": false, "public": true},
+  {"id": "paused_until", "type": "string", "format": "date", "label": "إيقاف الاستلام مؤقتا حتى", "value": "", "required": false, "public": true},
   {"id": "pickup_days", "type": "items", "format": "checkbox-list", "label": "أيام الاستلام", "multichoice": true, "value": ["sun", "mon", "tue", "wed", "thu"], "required": true, "public": true,
     "options": [
       {"key": "sun", "value": "sun", "label": "الأحد"},

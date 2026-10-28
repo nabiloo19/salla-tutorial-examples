@@ -19,8 +19,15 @@
     // Show "Subscribe" on the plan product's button.
     store.hooks.registerHook("salla-add-product-button", "componentDidLoad", function (component) {
       if (Number(component.productId) !== planId) return;
+      component.showQuickBuy = false; // "Buy now" skips the cart, so it would sell one period without renewal
       if (component.host.getAttribute("type") !== "submit") return;
-      component.btn.setText(document.documentElement.lang === "en" ? "Subscribe" : "اشترك");
+      var label = document.documentElement.lang === "en" ? "Subscribe" : "اشترك";
+      var setLabel = function () {
+        if (component.host.textContent.indexOf(label) < 0) component.btn.setText(label);
+      };
+      // Hiding "Buy now" makes the button draw itself again with the theme's text, so put ours back each time.
+      new MutationObserver(setLabel).observe(component.host, { childList: true, subtree: true, characterData: true });
+      setLabel();
     });
   });
 })();

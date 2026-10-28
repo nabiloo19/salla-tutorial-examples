@@ -35,8 +35,8 @@ export function enterOrder(merchantId, order, now = new Date()) {
   if (chances < 1 || !order.id) return 0;
   const c = order.customer || {};
   // INSERT OR IGNORE: the same order sent twice still counts once.
-  return db.prepare(`INSERT OR IGNORE INTO entries (raffle_id, merchant_id, order_id, customer_id, first_name, last_name, mobile, chances)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(raffle.id, merchantId, order.id, c.id ?? null,
+  return db.prepare(`INSERT OR IGNORE INTO entries (raffle_id, merchant_id, order_id, order_number, customer_id, first_name, last_name, mobile, chances)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(raffle.id, merchantId, order.id, String(order.reference_id ?? order.id), c.id ?? null,
     String(c.first_name || "").slice(0, 40), String(c.last_name || "").slice(0, 40),
     c.mobile ? `${c.mobile_code || ""}${c.mobile}` : "", chances).changes;
 }

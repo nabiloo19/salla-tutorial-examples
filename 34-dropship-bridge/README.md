@@ -15,11 +15,11 @@ This is the finished code of the tutorial **Building an Order Fulfillment App**:
 With the [Salla Partners MCP](https://docs.salla.dev/doc-2228620) connected, send your AI agent this prompt, with your own brand and address:
 
 ```text
-Using the Salla Partners MCP, create a public app called "<Your brand> Dropship Bridge" in the
-Manage Store category. Give it read access to Basic Information, Orders and Products, and read
+Using the Salla Partners MCP, create a shipping app called "<Your brand> Dropship Bridge" in the
+Drop-shipping category. Give it read access to Basic Information, Orders and Products, and read
 and write access to Shipping and Webhooks. Set the webhook URL to
 https://YOUR-ADDRESS/webhooks/salla with the Signature strategy, and subscribe to
-order.created and order.cancelled. Turn on embedded mode and add a default embedded page with
+order.created and order.cancelled, keeping the shipping app's default shipment events. Turn on embedded mode and add a default embedded page with
 the route "dropship" and the URL https://YOUR-ADDRESS/app. Then give me the webhook secret and
 the install link for my demo store.
 ```

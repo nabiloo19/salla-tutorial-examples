@@ -71,11 +71,11 @@ function statusFor(merchantId) {
   return {
     quota: quota(merchantId),
     raffle,
-    entries: raffle ? db.prepare(`SELECT order_id, first_name, last_name, mobile, chances, void FROM entries
+    entries: raffle ? db.prepare(`SELECT order_id, order_number, first_name, last_name, mobile, chances, void FROM entries
       WHERE raffle_id = ? ORDER BY rowid DESC LIMIT 100`).all(raffle.id) : [],
     totals: raffle ? db.prepare("SELECT COUNT(*) AS orders, COALESCE(SUM(chances), 0) AS chances FROM entries WHERE raffle_id = ? AND void = 0").get(raffle.id) : null,
     draws: db.prepare(`SELECT d.raffle_id, d.order_id, d.ticket, d.total_chances, d.drawn_at, r.title, r.prize,
-        e.first_name, e.last_name, e.mobile, e.void
+        e.order_number, e.first_name, e.last_name, e.mobile, e.void
       FROM draws d JOIN raffles r ON r.id = d.raffle_id LEFT JOIN entries e ON e.raffle_id = d.raffle_id AND e.order_id = d.order_id
       WHERE d.merchant_id = ? ORDER BY d.id DESC LIMIT 20`).all(merchantId),
   };

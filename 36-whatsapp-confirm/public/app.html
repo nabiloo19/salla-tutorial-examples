@@ -70,9 +70,13 @@
   const ar = layout.locale === "ar";
   const t = (a, e) => (ar ? a : e);
   embedded.page.setTitle(t("صندوق رسائل واتساب", "WhatsApp inbox"));
+  // With extendedActions, the main button only opens the menu, so every action goes inside it.
   embedded.nav.setAction({
-    title: t("تحديث", "Refresh"), value: "refresh", icon: "hgi hgi-stroke hgi-refresh",
-    extendedActions: [{ title: t("مسح رسائل المعاينة", "Clear previews"), value: "clear", icon: "hgi hgi-stroke hgi-delete-02" }],
+    title: t("إجراءات", "Actions"), value: "menu",
+    extendedActions: [
+      { title: t("تحديث", "Refresh"), value: "refresh", icon: "hgi hgi-stroke hgi-refresh" },
+      { title: t("مسح رسائل المعاينة", "Clear previews"), value: "clear", icon: "hgi hgi-stroke hgi-delete-02" },
+    ],
   });
 
   // Why Salla sent each message, in the merchant's words
@@ -130,7 +134,7 @@
     const meta = el("div", "meta");
     const chipTone = m.mode === "live" ? (m.failed && !m.sent ? "chip failed" : "chip live") : "chip";
     meta.append(el("span", chipTone, typeLabel(m.type)));
-    if (m.entity_type === "order" && m.entity_id) meta.append(el("span", "", t(`طلب ${m.entity_id}`, `Order ${m.entity_id}`)));
+    // entity.id is Salla's internal order id, not the number the merchant knows. The message text already names the order.
     for (const phone of m.recipients) meta.append(el("span", "num", "+" + phone));
     row.append(meta);
 
