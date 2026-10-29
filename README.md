@@ -42,6 +42,7 @@ The finished code of the Salla Apps tutorials on [docs.salla.dev](https://docs.s
 | [`35-hayy-courier`](35-hayy-courier) | Hayy Courier | [Connect a Local Courier with Salla AWB](https://docs.salla.dev/doc-2472802) |
 | [`36-whatsapp-confirm`](36-whatsapp-confirm) | WhatsApp Confirm | [WhatsApp Order Confirmations](https://docs.salla.dev/doc-2472800) |
 | [`37-store-sms`](37-store-sms) | Store SMS | [Send Store SMS and Login Codes](https://docs.salla.dev/doc-2480622) |
+| [`38-loyal-rewards`](38-loyal-rewards) | Loyal Rewards | Reward Your Loyal Customers |
 | [`mcp-new-customer-welcome`](mcp-new-customer-welcome) | New Customer Welcome | [Fix a Broken App with Your AI Agent](https://docs.salla.dev/doc-2482644) |
 | [`mcp-last-pieces`](mcp-last-pieces) | Last Pieces | [Ship an App Function with the Partners MCP](https://docs.salla.dev/doc-2482645) |
 

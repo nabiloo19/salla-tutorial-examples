@@ -1,0 +1,6 @@
+[
+  { "id": "first_milestone_orders", "type": "number", "format": "integer", "label": "المكافأة الأولى: عند الطلب المكتمل رقم", "value": 3, "required": true, "minimum": 1 },
+  { "id": "first_milestone_points", "type": "number", "format": "integer", "label": "نقاط المكافأة الأولى", "value": 50, "required": true, "minimum": 1 },
+  { "id": "second_milestone_orders", "type": "number", "format": "integer", "label": "المكافأة الثانية: عند الطلب المكتمل رقم", "value": 10, "required": true, "minimum": 1 },
+  { "id": "second_milestone_points", "type": "number", "format": "integer", "label": "نقاط المكافأة الثانية", "value": 200, "required": true, "minimum": 1 }
+]
