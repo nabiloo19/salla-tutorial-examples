@@ -1,3 +1,6 @@
+// Coupon Planner, the dashboard side. One page with three views (Overview, Coupons, Calendar)
+// shown as tabs in the dashboard's navigation. The view is kept in the URL hash, so a reload
+// stays on the same tab.
 import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk@0.2.6";
 import { SEASONS, seasonByKey, nextDates, today, addDays, daysBetween } from "/seasons.js";
 
@@ -7,12 +10,14 @@ let session = null;
 const t = (ar, en) => (locale === "ar" ? ar : en);
 
 async function start() {
+  // Connect to the dashboard first. layout gives the merchant's language, text direction and theme.
   const { layout } = await embedded.init();
   locale = layout.locale === "en" ? "en" : "ar";
   const root = document.documentElement;
   root.lang = locale;
   root.dir = layout.dir || (locale === "ar" ? "rtl" : "ltr");
   root.dataset.theme = layout.theme || "light";
+  // Follow the dashboard live when the merchant switches between light and dark.
   embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
 
   // Trade the short-lived dashboard token for a session from your server.
@@ -36,6 +41,7 @@ async function start() {
   embedded.nav.onActionClick(onAction);
   window.addEventListener("hashchange", show);
   await show();
+  // Tell the dashboard the page is ready, so it removes its own loading screen.
   embedded.ready(); // reveal the page only when the first view is drawn
 }
 
@@ -108,6 +114,7 @@ async function show() {
   const run = ++renders;
   embedded.nav.updateNavItem({ value: tab, active: true }); // also clears the other tabs
   const item = TABS.find((x) => x.value === tab);
+  // The title and the main button live in the dashboard's own top bar, not inside the page.
   embedded.page.setTitle(name === "new" ? t("كوبون جديد", "New coupon") : t(item.ar, item.en));
   setAction(name);
 

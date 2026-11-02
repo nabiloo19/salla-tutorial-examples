@@ -1,3 +1,10 @@
+// Coupon Planner: a multi-page embedded app that helps a merchant plan coupons for the Saudi seasons
+// (National Day, Founding Day, Ramadan, the Eids, White Friday, back to school).
+//
+// Pages: Overview, Coupons and Calendar, as tabs in the dashboard's own navigation (public/app.js).
+// The coupons are real Salla coupons, created and deleted with the Merchant API.
+//
+// Needs .env: SALLA_APP_ID, SALLA_WEBHOOK_SECRET, SESSION_SECRET; PORT is optional.
 import "dotenv/config";
 import express from "express";
 import crypto from "node:crypto";
@@ -40,11 +47,15 @@ function fromSalla(raw, signature) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+// Salla posts every event to this one URL (your app's Webhook URL in the Partners Portal).
+// express.raw keeps the exact bytes, because the signature is over the body as sent.
 app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
   if (!fromSalla(req.body, req.get("X-Salla-Signature"))) return res.status(401).end();
   res.status(200).end();
 
   const event = JSON.parse(req.body.toString("utf8"));
+  // Easy Mode: Salla sends the store's access and refresh tokens in this event when the
+  // merchant installs or reauthorizes the app. expires is in seconds.
   if (event.event === "app.store.authorize") {
     const { access_token, refresh_token, expires } = event.data;
     db.prepare(`INSERT INTO stores (merchant_id, access_token, refresh_token, expires_at) VALUES (?, ?, ?, ?)
@@ -52,6 +63,7 @@ app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
         refresh_token = excluded.refresh_token, expires_at = excluded.expires_at`)
       .run(event.merchant, access_token, refresh_token, expires * 1000);
   }
+  // The merchant removed the app: delete what we kept for the store.
   if (event.event === "app.uninstalled") {
     for (const table of ["stores", "planned_coupons", "activity"]) {
       db.prepare(`DELETE FROM ${table} WHERE merchant_id = ?`).run(event.merchant);
@@ -61,6 +73,7 @@ app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
 
 // 2. Call the Merchant API for one store. Access tokens last 14 days:
 // a long-running app should refresh them, see "Keep Access Tokens Fresh".
+// One Merchant API call for a store, with its access token.
 async function salla(merchantId, method, path, body) {
   const { access_token } = db.prepare("SELECT access_token FROM stores WHERE merchant_id = ?").get(merchantId);
   const res = await fetch(`https://api.salla.dev/admin/v2${path}`, {
@@ -184,6 +197,7 @@ app.use("/api", (err, req, res, next) => {
 
 // 5. The page. Only the Salla dashboard may show it in a frame.
 app.get("/app", (req, res) => {
+  // Only the Salla dashboard (s.salla.sa) may show this page in a frame; other sites can't embed it.
   res.setHeader("Content-Security-Policy", "frame-ancestors https://s.salla.sa");
   res.sendFile(new URL("./public/app.html", import.meta.url).pathname);
 });
