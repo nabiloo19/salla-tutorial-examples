@@ -1,3 +1,14 @@
+// Sales Reports: three Report Builder reports in the merchant's Reports dashboard in Salla:
+// a 30-day summary, an orders-by-day-and-hour calendar, and order sizes (online vs cash on delivery).
+//
+// How it works:
+//   1. We keep our own copy of the store's orders: the recent ones once on install, then every
+//      new one from the order.created webhook (db.js).
+//   2. Salla's dashboard asks this server for each report with a report token. We ask Salla which
+//      store the token belongs to, then answer from the copy (reports.js), fast.
+//
+// Files: server.js (webhooks and report routes), db.js (the orders copy), reports.js (the three reports).
+// Needs .env: SALLA_APP_ID and SALLA_WEBHOOK_SECRET (Partners Portal > your app).
 import "dotenv/config";
 import express from "express";
 import crypto from "node:crypto";
@@ -12,6 +23,7 @@ const app = express();
 
 // ---------- 1. Webhooks: keep a copy of the store's orders ----------
 
+// HMAC-SHA256 of the raw body with your webhook secret, sent in X-Salla-Signature.
 function isFromSalla(raw, signature) {
   const expected = crypto.createHmac("sha256", process.env.SALLA_WEBHOOK_SECRET).update(raw).digest("hex");
   const a = Buffer.from(expected), b = Buffer.from(String(signature || ""));
@@ -34,6 +46,8 @@ app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
 
 // ---------- 2. Reports: which store is asking comes from Salla, never from the URL ----------
 
+// The dashboard sends the same report token for each report on the page. Remembering the
+// answer for a minute saves a call to Salla per report, and the reports stay fast.
 const tokenCache = new Map(); // token -> { storeId, until }
 
 async function storeFromReportToken(req) {
@@ -46,6 +60,7 @@ async function storeFromReportToken(req) {
   const r = await fetch("https://api.salla.dev/exchange-authority/v1/introspect", {
     method: "POST",
     headers: { "Content-Type": "application/json", "S-Source": process.env.SALLA_APP_ID },
+    // subject says what kind of token this is; S-Source above is your App ID.
     body: JSON.stringify({ token, subject: "report-builder" }),
   });
   if (!r.ok) return null;
@@ -67,6 +82,7 @@ app.use("/reports", (req, res, next) => {
   next();
 });
 
+// Each report is one GET route. Its URL is what you enter for the report in the Partners Portal.
 function reportRoute(path, build) {
   app.get(path, async (req, res) => {
     const storeId = await storeFromReportToken(req);

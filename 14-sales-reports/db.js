@@ -1,3 +1,5 @@
+// Our copy of each store's orders: just what the reports need (total, cash on delivery or not, time).
+// Reports read this copy, never the Merchant API, so the dashboard never waits for Salla.
 import Database from "better-sqlite3";
 
 const db = new Database(process.env.DB_FILE || "reports.db");
@@ -20,6 +22,7 @@ export function saveOrder(merchantId, o) {
 
 // On install, copy the store's recent orders once, so the charts aren't empty on day one.
 export async function backfillOrders(merchantId, accessToken) {
+  // Up to 200 recent orders (4 pages of 50): enough for the last 60 days of a small store.
   for (let page = 1; page <= 4; page++) {
     const res = await fetch(`https://api.salla.dev/admin/v2/orders?per_page=50&page=${page}`, {
       headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },

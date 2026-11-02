@@ -1,3 +1,5 @@
+// The three reports. Each returns the JSON shape its Report Builder report type expects:
+// summary items, a calendar (day, hour, value) and bars with series and categories.
 import db from "./db.js";
 
 // 1. Summary: the last 30 days against the 30 days before.
