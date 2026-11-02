@@ -1,3 +1,12 @@
+// Store Pickup: lets a merchant offer store pickup, configured in the app's settings form. The form
+// uses every core field type; settings.js turns Salla's raw values into one clean, typed config.
+//
+// How it works: each time the merchant saves the form, Salla sends app.settings.updated with every
+// value; we normalize and keep it. The dashboard page asks /api/pickup for the config and whether
+// pickup is open right now.
+//
+// Needs .env: SALLA_APP_ID and SALLA_WEBHOOK_SECRET (Partners Portal > your app); PORT is optional.
+// settings-form.json is the form itself: paste it into App Settings in the Partners Portal.
 import "dotenv/config";
 import express from "express";
 import crypto from "node:crypto";
@@ -31,6 +40,8 @@ function isFromSalla(rawBody, signature) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+// Salla posts every event to this one URL (your app's Webhook URL in the Partners Portal).
+// express.raw keeps the exact bytes, because the signature is over the body as sent.
 app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
   if (!isFromSalla(req.body, req.get("X-Salla-Signature"))) {
     return res.status(401).end();
@@ -63,6 +74,7 @@ app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
     console.log(`Saved pickup settings for store ${event.merchant}`);
   }
 
+  // The merchant removed the app: delete what we kept for the store.
   if (event.event === "app.uninstalled") {
     db.prepare("DELETE FROM stores WHERE merchant_id = ?").run(event.merchant);
     db.prepare("DELETE FROM settings WHERE merchant_id = ?").run(event.merchant);
@@ -107,6 +119,7 @@ app.post("/api/pickup", express.json(), async (req, res) => {
 
 // Let only the Salla dashboard show the page in an iframe.
 app.get("/app", (req, res) => {
+  // Only the Salla dashboard (s.salla.sa) may show this page in a frame; other sites can't embed it.
   res.setHeader("Content-Security-Policy", "frame-ancestors https://s.salla.sa");
   res.sendFile(fileURLToPath(new URL("./app.html", import.meta.url)));
 });

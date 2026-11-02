@@ -1,3 +1,5 @@
+// Tests for settings.js: run them with `npm test`. Each one feeds a raw value the way Salla sends
+// it and checks the clean config.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalizeSettings, pickupStatus, settingsChecks, DEFAULTS } from "../settings.js";
