@@ -1,3 +1,6 @@
+// Announcement Bar: an App Snippet. Salla adds it to every page of the store, on any theme.
+// It reads the merchant's settings with salla.config.get("app.<setting id>") and shows the
+// message in a bar at the top of the page. salla.onReady waits until the store's SDK is ready.
 salla.onReady(function () {
   var enabled = salla.config.get("app.bar_enabled");
   // A switch that is off reaches the store as "" (an empty string), not false
@@ -15,6 +18,7 @@ salla.onReady(function () {
 
   var bar = document.createElement("div");
   bar.id = "hello-announcement";
+  // textContent, not innerHTML: the message is shown as plain text, so it can't inject HTML.
   bar.textContent = message;
   bar.style.cssText =
     "background:" + (salla.config.get("app.bar_color") || "#004d5a") +
