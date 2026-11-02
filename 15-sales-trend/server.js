@@ -1,3 +1,14 @@
+// Sales Trend: a Report Builder report. It adds a daily sales chart to the merchant's Reports
+// dashboard in Salla, comparing this period with the one before.
+//
+// How it works:
+//   1. On install, Salla sends the store's access token (app.store.authorize).
+//   2. rollup() reads the last 60 days of orders and keeps one sales total per day, ahead of time,
+//      on install and every hour. The report never makes the dashboard wait for the Merchant API.
+//   3. Salla's dashboard calls /reports/sales-trend with a report token; we ask Salla which store
+//      it belongs to, then answer with the daily totals in the shape Report Builder expects.
+//
+// Needs .env: SALLA_APP_ID and SALLA_WEBHOOK_SECRET (Partners Portal > your app).
 import "dotenv/config";
 import express from "express";
 import crypto from "node:crypto";
