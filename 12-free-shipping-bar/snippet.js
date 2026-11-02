@@ -1,4 +1,9 @@
 (function () {
+  // Free Shipping Bar: an App Snippet. Salla adds it to every page of the store, on any theme.
+  // It shows a bar at the bottom: "Add 120 SAR more to get free shipping", with a progress line,
+  // and updates it as the customer changes their cart.
+  // The goal amount is the merchant's app setting free_shipping_goal, read with salla.config.get("app.<setting id>").
+  // window.salla is the store's Storefront SDK: events, cart, config.
   var BAR_ID = "fsb-progress";
 
   function readSubtotal(payload) {
@@ -11,6 +16,7 @@
     return isNaN(n) ? 0 : n;
   }
 
+  // The store's language comes from the page; Arabic unless it's English.
   function t(ar, en) {
     return document.documentElement.lang === "en" ? en : ar;
   }
@@ -27,6 +33,7 @@
       bar.style.cssText =
         "position:fixed;inset-inline:0;bottom:0;z-index:50;padding:10px 16px;" +
         "background:var(--color-primary,#004d5a);color:#fff;font-size:14px;text-align:center";
+      // innerHTML is safe here: the markup is fixed text, nothing from the store or customer.
       bar.innerHTML =
         '<div data-text style="font-weight:600;margin-bottom:6px"></div>' +
         '<div style="height:6px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden">' +
