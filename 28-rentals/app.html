@@ -1,4 +1,8 @@
 <!doctype html>
+<!--
+  The Rentals page, inside the Salla merchant dashboard: products for rent, what's out, late and
+  back, and what the store's plan allows.
+-->
 <html>
 <head>
 <meta charset="utf-8">
@@ -71,15 +75,18 @@
 <script type="module">
   import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk@0.2.6";
 
+  // Connect to the dashboard first. layout gives the merchant's language, text direction and theme.
   const { layout } = await embedded.init();
   const root = document.documentElement;
   root.lang = layout.locale;
   root.dir = layout.dir;
   root.dataset.theme = layout.theme || "light";
+  // Follow the dashboard live when the merchant switches between light and dark.
   embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
 
   const ar = layout.locale === "ar";
   const t = (a, e) => (ar ? a : e);
+  // The title and the main button live in the dashboard's own top bar, not inside the page.
   embedded.page.setTitle(t("التأجير", "Rentals"));
   embedded.nav.setAction({ title: t("تحقق من اشتراكك", "Check your subscription"), value: "sync", icon: "hgi hgi-stroke hgi-refresh" });
 
@@ -420,6 +427,7 @@
   } catch (err) {
     page.replaceChildren(empty(t("تعذر التحميل", "Couldn't load"), err.message));
   }
+  // Tell the dashboard the page is ready, so it removes its own loading screen.
   embedded.ready();
 </script>
 </body>

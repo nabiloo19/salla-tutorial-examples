@@ -1,3 +1,5 @@
+// What the merchant paid for and what it allows. Salla sends app.subscription.* and app.trial.*
+// events; we keep the current plan and add-ons and answer "may this store use X?" everywhere.
 import db from "./db.js";
 import { sallaApi } from "./salla.js";
 

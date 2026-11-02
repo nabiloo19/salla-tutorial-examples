@@ -1,3 +1,5 @@
+// The rental logic: day math in Saudi time, holding dates while the customer checks out, and
+// confirming, cancelling or returning a booking from the order's events.
 import crypto from "node:crypto";
 import db from "./db.js";
 import { canUse, itemLimit } from "./billing.js";

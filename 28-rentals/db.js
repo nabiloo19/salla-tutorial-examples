@@ -1,3 +1,10 @@
+// The app's data in SQLite:
+//   stores         installed stores and their tokens
+//   deliveries  webhook deliveries already handled, so a retried webhook is processed once
+//   subscriptions  each store's plan and add-ons, from Salla's billing events
+//   drift          differences found when checking our plan copy against Salla
+//   rental_items   the products the merchant rents out, with the daily price
+//   bookings       the days each customer booked, from hold to returned
 import Database from "better-sqlite3";
 
 const db = new Database(process.env.DB_FILE || "rentals.db");
