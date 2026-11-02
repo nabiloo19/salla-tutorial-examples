@@ -1,5 +1,9 @@
 // Recent Sales Popup: the store side. Paste this into your app's snippet in the Partners Portal.
 (function () {
+  // Runs on every page of the store, inside the store's own page, with Salla's
+  // Storefront SDK (window.salla) already loaded. It asks your server for recent sales
+  // and shows a few of them in a small popup, then stays quiet.
+  // Change BASE to your server's address; the timings below are in milliseconds.
   var BASE = "https://your-server.example.com"; // your server's public URL, no slash at the end
   var FIRST_DELAY = 8000;  // wait before the first popup
   var SHOW_FOR = 6000;     // how long each popup stays
@@ -9,6 +13,7 @@
   var S = window.salla; // the store's SDK
   if (!S) return;
 
+  // The store's language: Arabic unless the page says English.
   var ar = (document.documentElement.lang || "ar").indexOf("en") !== 0;
   var t = function (a, e) { return ar ? a : e; };
   var num = function (n) { return S.helpers && S.helpers.number ? S.helpers.number(n) : String(n); };
@@ -129,13 +134,17 @@
 
   var stopped = false;
 
+  // salla.onReady waits until the store page and the SDK are fully set up.
   S.onReady(function () {
+    // The customer closed the popup earlier in this visit: stay quiet. (sessionStorage can
+    // throw in private windows, so it's wrapped.)
     try { if (sessionStorage.getItem("rsp-off")) return; } catch (err) {}
 
     var storeId = S.config.get("store.id");
     if (!storeId) return;
     var product = S.url.is_page("product.single") ? S.config.get("page.id") : ""; // its own sales come first
 
+    // Ask for this store's recent sales. Any error means no popup, never a broken page.
     fetch(BASE + "/api/recent-sales/" + storeId + "?product=" + encodeURIComponent(product || ""))
       .then(function (r) { return r.ok ? r.json() : { sales: [] }; })
       .then(function (data) {

@@ -1,3 +1,14 @@
+// Recent Sales Popup: the server side.
+//
+// How it works:
+//   1. Salla sends an order.created webhook for every new order. We keep a small, privacy-safe
+//      copy of it: the customer's first name and city, and the first product they bought.
+//   2. order.cancelled removes that sale again, so a cancelled order never shows as a sale.
+//   3. The snippet on the store (snippet.js) asks /api/recent-sales/:storeId for the latest
+//      sales and shows them one by one in a small popup.
+//
+// Needs .env: SALLA_WEBHOOK_SECRET (Partners Portal > your app > Webhooks).
+// Optional: RECENT_HOURS (default 48), DB_FILE, PORT.
 import "dotenv/config";
 import express from "express";
 import crypto from "node:crypto";
@@ -10,6 +21,7 @@ const HOURS = Number(process.env.RECENT_HOURS) || 48; // older sales are not "re
 // ---------- 1. One table: the latest sale of each order ----------
 
 const db = new Database(process.env.DB_FILE || "sales.db");
+// WAL lets the webhook write while the API reads, without locking each other.
 db.pragma("journal_mode = WAL");
 db.exec(`
 CREATE TABLE IF NOT EXISTS sales (
@@ -26,12 +38,14 @@ CREATE TABLE IF NOT EXISTS sales (
   PRIMARY KEY (store_id, order_id)
 )`);
 
+// INSERT OR IGNORE: Salla may deliver the same webhook twice; the second copy is skipped.
 const saveSale = db.prepare(`INSERT OR IGNORE INTO sales VALUES
   (@store_id, @order_id, @first_name, @city, @female, @product_id, @product_name, @product_url, @image, @sold_at)`);
 
 // Only a first name, a city and a gender (for the right Arabic verb) ever leave your server:
 // never a full name, a phone number or an email.
 function saleFrom(storeId, order) {
+  // The first real product in the order. Orders with only a service or gift card have none.
   const item = (order.items || []).find((i) => i.product?.id);
   if (!item) return null;
   return {
@@ -60,6 +74,7 @@ app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
     return res.status(401).json({ error: "bad_signature" });
   }
 
+  // event.merchant is the store id; event.data is the order (or the app, for app events).
   const event = JSON.parse(req.body.toString("utf8"));
   if (event.event === "order.created") {
     const sale = saleFrom(event.merchant, event.data);
@@ -76,10 +91,13 @@ app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
 
 // ---------- 3. The snippet asks for the latest sales ----------
 
+// The 10 newest sales within RECENT_HOURS. On a product page, that product's own sales come
+// first: (product_id = ?) is 1 for a match, so DESC puts matches on top.
 const latest = db.prepare(`SELECT first_name, city, female, product_id, product_name, product_url, image, sold_at
   FROM sales WHERE store_id = ? AND sold_at > ?
   ORDER BY (product_id = ?) DESC, sold_at DESC LIMIT 10`);
 
+// Public on purpose: the store's visitors call it. It only returns what the popup shows.
 app.get("/api/recent-sales/:storeId", (req, res) => {
   res.set("Access-Control-Allow-Origin", "*"); // the snippet runs on the store's own domain
   const since = Date.now() - HOURS * 3600_000;
