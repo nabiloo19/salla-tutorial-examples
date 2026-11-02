@@ -1,3 +1,13 @@
+// Gift Registry: customers make a gift list from the store's products and share its link;
+// friends buy gifts from it, and the list shows what's still free without saying who bought what.
+//
+// This tutorial connects with Custom Mode (OAuth): the merchant is sent to Salla from /connect
+// and comes back to /callback with a code that we swap for the store's tokens.
+//
+// Files: server.js (OAuth, webhooks, routes), registry.js (the store-side API the snippet calls),
+// db.js (SQLite tables and the safe hold/buy transactions), salla.js (OAuth, token refresh,
+// Merchant API, customer check), snippet.js (the buttons and list page on the store).
+// Needs .env: SALLA_CLIENT_ID, SALLA_CLIENT_SECRET, SALLA_WEBHOOK_SECRET and APP_URL (see .env.example).
 import "dotenv/config";
 import crypto from "node:crypto";
 import express from "express";

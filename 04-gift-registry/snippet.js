@@ -1,5 +1,7 @@
 // Gift Registry: the store side. Paste this into your app's snippet in the Partners Portal.
 (function () {
+  // Runs on every store page. On a product page it adds "Add to my gift list"; on any page
+  // opened with ?gift_list=<id> it shows that gift list. Change BASE to your server's address.
   var BASE = "https://your-server.example.com"; // your server's public URL, no slash at the end
   var S = window.salla; // the store's SDK (the snippet's own `salla` is scoped to the app)
   if (!S) return;

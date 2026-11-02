@@ -1,3 +1,5 @@
+// The API the store-side snippet calls: read a list, manage your own list, and hold a gift.
+// Every route is under /api/store/:storeId, so one server serves many stores.
 import express from "express";
 import * as db from "./db.js";
 import { sallaApi, verifyCustomer } from "./salla.js";

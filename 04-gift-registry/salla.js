@@ -1,3 +1,5 @@
+// Everything that talks to Salla: the Custom Mode (OAuth) steps, a fresh access token per
+// store, Merchant API calls, and checking a customer's login token with the store API.
 import * as db from "./db.js";
 
 const ACCOUNTS = "https://accounts.salla.sa/oauth2";

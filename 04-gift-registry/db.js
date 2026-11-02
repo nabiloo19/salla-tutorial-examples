@@ -1,3 +1,8 @@
+// Storage for the Gift Registry, in one SQLite file:
+//   stores  each connected store and its tokens (plus a refresh lock)
+//   lists   one gift list per customer, found by its unguessable id in the link
+//   items   the products on a list and how many are wanted
+//   holds   a piece a friend is buying right now, with the code that ties it to their order
 import crypto from "node:crypto";
 import Database from "better-sqlite3";
 
