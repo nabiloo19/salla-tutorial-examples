@@ -1,4 +1,8 @@
 <!doctype html>
+<!--
+  The AI Categories page, inside the Salla merchant dashboard: products without a category, the
+  AI's suggestion for each, and one button to apply the ones the merchant keeps.
+-->
 <html>
 <head>
 <meta charset="utf-8">
@@ -67,17 +71,21 @@
 <script type="module">
   import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk";
 
+  // Connect to the dashboard first. layout gives the merchant's language, text direction and theme.
   const { layout } = await embedded.init();
   const root = document.documentElement;
   root.lang = layout.locale;
   root.dir = layout.dir;
   root.dataset.theme = layout.theme || "light";
+  // Follow the dashboard live when the merchant switches between light and dark.
   embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
 
   const ar = layout.locale === "ar";
   const t = (a, e) => (ar ? a : e);
+  // The title and the main button live in the dashboard's own top bar, not inside the page.
   embedded.page.setTitle(t("تصنيف المنتجات بالذكاء الاصطناعي", "Organize products with AI"));
 
+  // A short-lived token that proves which store this is. The server checks it with Salla.
   const token = embedded.auth.getToken();
   const page = document.getElementById("page");
   let suggestions = [];
@@ -240,6 +248,7 @@
   });
 
   await load();
+  // Tell the dashboard the page is ready, so it removes its own loading screen.
   embedded.ready();
 </script>
 </body>
