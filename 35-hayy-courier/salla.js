@@ -1,3 +1,4 @@
+// Merchant API calls for a store: keeping its token fresh and pushing shipment status updates to Salla.
 import { db } from "./db.js";
 
 const API = process.env.SALLA_API_BASE || "https://api.salla.dev/admin/v2";

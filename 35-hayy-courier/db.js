@@ -1,3 +1,8 @@
+// The courier's data, in one SQLite file:
+//   merchants        stores that installed the app, with their Salla tokens
+//   shipments        every label: AWB, status, the PIN the customer gives the driver, the public
+//                    tokens for the tracking page and the label PDF, price, window and addresses
+//   shipment_events  each status change, shown on the tracking page
 import Database from "better-sqlite3";
 
 export const db = new Database(process.env.DB_FILE || "courier.db");

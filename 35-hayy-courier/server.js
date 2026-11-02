@@ -1,3 +1,19 @@
+// Hayy Courier: a local courier connected to Salla as a shipping company (the Salla AWB model).
+// Merchants create shipping labels for this courier right inside Salla.
+//
+// How it works:
+//   1. A merchant installs the app; Salla sends the store's tokens (app.store.authorize).
+//   2. When they create a label, Salla runs the shipment.creating App Function
+//      (functions/shipment-creating.ts), which calls this server's courier API. We check the city,
+//      price the shipment, make an AWB number, a PDF label and a tracking page, and answer.
+//   3. Cancelling runs shipment.cancelling, which calls the cancel route here.
+//   4. The courier team moves each shipment along on the /ops board; every step is pushed
+//      back to Salla, so the merchant and the customer see the live status.
+//
+// Files: server.js (webhooks, courier API, pages), db.js (tables), salla.js (Merchant API),
+// pages.js (tracking page and ops board HTML), label.js (the PDF label).
+// Needs .env: see .env.example (Salla keys, COURIER_API_KEY shared with the functions, OPS_PASSWORD,
+// PUBLIC_URL, and the courier's cities, cutoff hour and prices).
 import "dotenv/config";
 import crypto from "node:crypto";
 import express from "express";
@@ -16,6 +32,7 @@ const BASE_PRICE = Number(process.env.BASE_PRICE || 25); // SAR, VAT included
 const COD_FEE = Number(process.env.COD_FEE || 10);
 
 const riyadhNow = () => new Date().toLocaleString("sv-SE", { timeZone: "Asia/Riyadh" }); // "2026-10-16 13:05:00"
+// Compares two secrets in constant time, so they can't be guessed one character at a time.
 const safeEqual = (a, b) => {
   const x = Buffer.from(String(a));
   const y = Buffer.from(String(b));
@@ -50,6 +67,8 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
 // ---------- 2. Courier API, called by your two App Functions ----------
+// The App Functions prove they're yours with the X-Courier-Key header (the same COURIER_API_KEY
+// you paste into both functions). The message is Arabic because Salla shows it to the merchant.
 function courierKey(req, res, next) {
   if (!safeEqual(req.get("X-Courier-Key") || "", process.env.COURIER_API_KEY)) return res.status(401).json({ message: "مفتاح الربط مع مندوب الحي غير صحيح. تواصل مع الدعم الفني." });
   next();
@@ -138,6 +157,7 @@ app.get("/t/:token", (req, res) => {
 });
 
 // ---------- 4. Dispatch board: every step is pushed to Salla ----------
+// The ops board is for the courier's own team: a simple password (user "ops", OPS_PASSWORD).
 app.use("/ops", (req, res, next) => {
   const [user, pass] = Buffer.from((req.get("Authorization") || "").replace("Basic ", ""), "base64").toString().split(":");
   if (user === "ops" && safeEqual(pass || "", process.env.OPS_PASSWORD)) return next();

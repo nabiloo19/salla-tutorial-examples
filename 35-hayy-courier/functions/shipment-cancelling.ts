@@ -1,4 +1,7 @@
 export default async (context: Shipments): Promise<Resp> => {
+  // shipment.cancelling: Salla runs this when the merchant cancels a Hayy Courier shipment.
+  // The courier's server cancels it (if it hasn't been picked up) and Salla marks it cancelled.
+  // An error message here is shown to the merchant, so it's in Arabic.
   const COURIER_API = "https://YOUR-COURIER-DOMAIN/v1/salla/shipments";
   const COURIER_KEY = "PASTE_YOUR_COURIER_API_KEY";
   const s = context.payload.data;

@@ -1,4 +1,9 @@
 export default async (context: Shipments): Promise<Shipment> => {
+  // shipment.creating: Salla runs this when the merchant creates a label with Hayy Courier.
+  // It's synchronous: the merchant waits, and the whole function has 5 seconds. It sends the
+  // shipment to the courier's server and returns the AWB, tracking link, PDF label and cost,
+  // which Salla shows on the order. Shipping functions get no app settings, so the courier's
+  // address and key are written here.
   const COURIER_API = "https://YOUR-COURIER-DOMAIN/v1/salla/shipments";
   const COURIER_KEY = "PASTE_YOUR_COURIER_API_KEY";
   const s = context.payload.data; // type is "shipment" or "return"
