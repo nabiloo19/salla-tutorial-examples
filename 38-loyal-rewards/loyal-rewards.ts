@@ -1,4 +1,10 @@
 export default async (context: OrderStatusUpdated): Promise<Resp> => {
+  // Loyal Rewards: an App Function on order.status.updated. When a customer's 3rd order is completed
+  // they get bonus loyalty points, and more on their 10th; if that order is later canceled or
+  // refunded, the points are taken back. It uses Salla's own loyalty program, so the customer sees
+  // the points in their account and gets Salla's email. No server: the customer's loyalty history
+  // is the app's record of what it already gave. The milestones and points are the app's settings.
+  // Calls to api.salla.dev need no Authorization header here: Salla signs them for this store.
   const API = "https://api.salla.dev/admin/v2";
   const order = context.payload.data.order;
   const slug = order.status.slug;
