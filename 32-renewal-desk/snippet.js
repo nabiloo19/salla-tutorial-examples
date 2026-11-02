@@ -1,4 +1,7 @@
 (function () {
+  // Renewal Desk, the store side: an App Snippet. When the merchant's plan product (the
+  // plan_product_id setting) goes into the cart, it becomes a subscription that renews every
+  // renew_every_days days. Every other product stays a normal purchase. Set APP_ID to your app's ID.
   var APP_ID = 1234567890; // your App ID from the Partner Portal
 
   salla.onReady(function () {

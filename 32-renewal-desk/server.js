@@ -1,3 +1,9 @@
+// Renewal Desk: a scheduler for Salla Recurring Payments. Salla doesn't renew subscriptions on its own:
+// your app calls the charge endpoint when a subscription is due, Salla charges the customer's card,
+// creates the renewal order and tells you the result in a webhook. This is that scheduler, with
+// retries for failed charges and a desk in the dashboard to see every subscription.
+//
+// Needs .env: SALLA_APP_ID, SALLA_CLIENT_ID, SALLA_CLIENT_SECRET, SALLA_WEBHOOK_SECRET; optional PORT.
 import "dotenv/config";
 import express from "express";
 import crypto from "node:crypto";
@@ -124,6 +130,8 @@ function fromSalla(raw, signature) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+// Salla posts every event to this one URL (your app's Webhook URL in the Partners Portal).
+// express.raw keeps the exact bytes, because the signature is over the body as sent.
 app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
   if (!fromSalla(req.body, req.get("X-Salla-Signature"))) return res.status(401).end();
   res.status(200).end();
@@ -362,6 +370,7 @@ app.post("/api/cancel", express.json(), async (req, res) => {
 });
 
 app.get("/app", (req, res) => {
+  // Only the Salla dashboard (s.salla.sa) may show this page in a frame; other sites can't embed it.
   res.setHeader("Content-Security-Policy", "frame-ancestors https://s.salla.sa");
   res.sendFile(new URL("./public/app.html", import.meta.url).pathname);
 });
