@@ -1,4 +1,8 @@
 <!doctype html>
+<!--
+  The Search Gaps page, inside the Salla merchant dashboard: the searches that found nothing, how
+  often, and which now have a product after "Check catalog".
+-->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -58,18 +62,22 @@
 <script type="module">
   import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk";
 
+  // Connect to the dashboard first. layout gives the merchant's language, text direction and theme.
   const { layout } = await embedded.init();
   const root = document.documentElement;
   root.lang = layout.locale;
   root.dir = layout.dir;
   root.dataset.theme = layout.theme || "light";
+  // Follow the dashboard live when the merchant switches between light and dark.
   embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
 
   const ar = layout.locale === "ar";
   const t = (a, e) => (ar ? a : e);
+  // The title and the main button live in the dashboard's own top bar, not inside the page.
   embedded.page.setTitle(t("بحث بلا نتائج", "Search gaps"));
   embedded.nav.setAction({ title: t("افحص الكتالوج", "Check catalog"), value: "recheck", icon: "hgi hgi-stroke hgi-search-02" });
 
+  // A short-lived token that proves which store this is. The server checks it with Salla.
   const token = embedded.auth.getToken();
   const page = document.getElementById("page");
 
@@ -176,6 +184,7 @@
   });
 
   await call({});
+  // Tell the dashboard the page is ready, so it removes its own loading screen.
   embedded.ready();
 </script>
 </body>

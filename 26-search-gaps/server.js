@@ -1,3 +1,16 @@
+// Search Gaps: shows the merchant what customers search for in the store and find nothing, grouped
+// across spellings, so they know what to stock next.
+//
+// How it works:
+//   1. An App Function on products.searched (function.ts) runs inside Salla for every store search.
+//      For searches with no results it sends the words here, signed with FUNCTION_KEY.
+//   2. We count each gap under one key for all spellings (gapKey), per store.
+//   3. The dashboard page (public/app.html) lists the gaps; "Check catalog" looks for products that
+//      now match and marks those gaps as covered.
+//   snippet.js shows the browser side: a custom analytics event when a search finds nothing.
+//
+// Needs .env: SALLA_APP_ID, SALLA_WEBHOOK_SECRET, FUNCTION_KEY (openssl rand -hex 32, also pasted
+// into function.ts); optional PORT.
 import "dotenv/config";
 import express from "express";
 import crypto from "node:crypto";
@@ -43,20 +56,27 @@ function onAuthorize(merchantId, accessToken) {
     ON CONFLICT(merchant_id) DO UPDATE SET access_token = excluded.access_token`).run(merchantId, accessToken);
 }
 
+// Salla signs every webhook: HMAC-SHA256 of the raw body with your webhook secret, sent in
+// X-Salla-Signature. Compared in constant time, so the check doesn't leak how much matched.
 function fromSalla(raw, signature) {
   const expected = crypto.createHmac("sha256", process.env.SALLA_WEBHOOK_SECRET).update(raw).digest("hex");
   const a = Buffer.from(expected), b = Buffer.from(signature || "");
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+// Salla posts every event to this one URL (your app's Webhook URL in the Partners Portal).
+// express.raw keeps the exact bytes, because the signature is over the body as sent.
 app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
   if (!fromSalla(req.body, req.get("X-Salla-Signature"))) return res.status(401).end();
   res.status(200).end();
   const event = JSON.parse(req.body.toString("utf8"));
 
+  // Easy Mode: Salla sends the store's access and refresh tokens in this event when the
+  // merchant installs or reauthorizes the app. expires is in seconds.
   if (event.event === "app.store.authorize") {
     onAuthorize(event.merchant, event.data.access_token);
   }
+  // The merchant removed the app: delete what we kept for the store.
   if (event.event === "app.uninstalled") {
     db.prepare("DELETE FROM stores WHERE merchant_id = ?").run(event.merchant);
     db.prepare("DELETE FROM gaps WHERE merchant_id = ?").run(event.merchant);
@@ -138,6 +158,7 @@ app.post("/api/gaps", express.json(), async (req, res) => {
 });
 
 app.use("/app", (req, res, next) => {
+  // Only the Salla dashboard (s.salla.sa) may show this page in a frame; other sites can't embed it.
   res.setHeader("Content-Security-Policy", "frame-ancestors https://s.salla.sa");
   next();
 });

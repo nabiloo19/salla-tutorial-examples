@@ -1,4 +1,7 @@
 (function () {
+  // Search Gaps, the browser side: an App Snippet. It listens to the store's search events and, when
+  // a search finds nothing, fires a custom "Search Gap Seen" event that analytics tools can report on.
+  // The counting itself happens in the App Function (Cloud Mode), not here.
   var S = window.Salla || window.salla;
   S.onReady(function () {
     // Device Mode: a tracker receives every e-commerce event in the customer's browser.

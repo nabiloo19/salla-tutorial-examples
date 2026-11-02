@@ -1,4 +1,7 @@
 export default async (context:ProductSearched): Promise<Resp> => {
+  // Search Gaps: an App Function on products.searched. Salla runs it inside Salla for every search a
+  // customer makes in the store. It ignores searches that found something, and sends the words of
+  // empty searches to your server. Only the words, the store and the time leave Salla.
   // The live event sends total_results; the editor's type file only knows results_count and results
   const p: any = context.payload.properties;
   const found = p.total_results ?? p.results_count ?? p.results;
