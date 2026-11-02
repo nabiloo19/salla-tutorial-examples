@@ -1,4 +1,7 @@
 export default async (context: Order): Promise<Resp> => {
+  // Last Pieces: an App Function on order.created. After each sale, every product in the order that
+  // has 1, 2 or 3 pieces left gets a badge saying so ("آخر قطعة", "آخر قطعتين", "آخر 3 قطع").
+  // Calls to api.salla.dev need no Authorization header here: Salla signs them for this store.
   const order = context.payload.data;
   const headers = { Accept: "application/json", "Content-Type": "application/json" };
   const api = "https://api.salla.dev/admin/v2/products";
@@ -17,6 +20,7 @@ export default async (context: Order): Promise<Resp> => {
     const current = String(product.promotion?.title || "");
     if (current !== "" && !current.startsWith("آخر ")) continue;
 
+    // Anything more than 3 left clears our badge (an empty promotion title).
     const left = product.quantity;
     const wanted = left === 1 ? "آخر قطعة" : left === 2 ? "آخر قطعتين" : left === 3 ? "آخر 3 قطع" : "";
     if (wanted === current) continue;
