@@ -1,3 +1,5 @@
+// stores: each installed store's tokens and the secret its App Function sends back.
+// wholesale_rules: the merchant's wholesale group and minimum order, from the onboarding step.
 import Database from "better-sqlite3";
 
 const db = new Database(process.env.DB_FILE || "wholesale.db");

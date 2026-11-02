@@ -1,3 +1,15 @@
+// Wholesale Quick Order: wholesale customers order many products and sizes from one table on the
+// store, with a running total and one "Add all to cart" button. Only customers in the merchant's
+// wholesale customer group see it, and the merchant sets a minimum order (amount or pieces).
+//
+// How it works: right after install, an onboarding step asks the merchant for the wholesale group
+// and the minimum; its App Function (functions/wholesale.ts) checks them and saves them here.
+// The store snippet (snippet.js) asks this server whether the logged-in customer is wholesale and
+// for the product table (catalog.js builds it from the Merchant API).
+//
+// Files: server.js (webhooks, routes), db.js, salla.js (Merchant API with token refresh), catalog.js,
+// snippet.js, functions/wholesale.ts, test-step.ts (runs the step function locally).
+// Needs .env: SALLA_APP_ID, SALLA_CLIENT_ID, SALLA_CLIENT_SECRET, SALLA_WEBHOOK_SECRET; optional PORT, DB_FILE.
 import "dotenv/config";
 import express from "express";
 import crypto from "node:crypto";
@@ -17,12 +29,16 @@ const sameSecret = (a, b) => {
 
 // ---------- 1. Webhooks: save the store's tokens and give it its own secret ----------
 
+// Salla posts every event to this one URL (your app's Webhook URL in the Partners Portal).
+// express.raw keeps the exact bytes, because the signature is over the body as sent.
 app.post("/webhooks/salla", express.raw({ type: "*/*" }), async (req, res) => {
   const expected = crypto.createHmac("sha256", process.env.SALLA_WEBHOOK_SECRET).update(req.body).digest("hex");
   if (!sameSecret(expected, req.get("X-Salla-Signature"))) return res.status(401).json({ error: "bad_signature" });
   res.json({ ok: true });
 
   const event = JSON.parse(req.body.toString("utf8"));
+  // Easy Mode: Salla sends the store's access and refresh tokens in this event when the
+  // merchant installs or reauthorizes the app. expires is in seconds.
   if (event.event === "app.store.authorize") {
     const { access_token, refresh_token, expires } = event.data;
     const store = db.saveStore(event.merchant, { access_token, refresh_token, expires_at: expires * 1000 }, crypto.randomBytes(32).toString("hex"));
@@ -33,6 +49,7 @@ app.post("/webhooks/salla", express.raw({ type: "*/*" }), async (req, res) => {
       console.error("Could not write the function secret for store", event.merchant, err.message);
     }
   }
+  // The merchant removed the app: delete what we kept for the store.
   if (event.event === "app.uninstalled") {
     db.forgetStore(event.merchant);
     console.log("Store", event.merchant, "removed");

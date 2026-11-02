@@ -1,4 +1,7 @@
 export default async (context: Onboarding): Promise<Resp> => {
+  // The "wholesale" onboarding step's App Function. Salla runs it when the merchant presses Next on
+  // that step after installing. It checks every field at once, makes sure the wholesale customer
+  // group really exists in the store, then saves the rule on your server. Errors show under each field.
   const BACKEND_URL = "https://your-server.example.com"; // your server, no slash at the end
 
   const fields = context.payload.data.fields;
