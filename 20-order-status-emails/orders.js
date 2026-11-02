@@ -1,6 +1,7 @@
 // orders.js
 const history = new Map(); // key: `${merchant}:${orderId}` -> [{ slug, at }]
 const handled = new Set(); // deliveries already processed (use a database table in production)
+// Only these statuses email the team. Status slugs are stable; the names merchants see can be renamed.
 const ANNOUNCE = new Set(["completed", "canceled", "restored"]); // restored = refunded
 
 export async function applyOrderEvent(evt) {
@@ -13,12 +14,14 @@ export async function applyOrderEvent(evt) {
   const slug = order?.status?.slug; // the same stable slug in all three events
   if (!order?.id || !slug) return;
 
+  // One delivery = this order, this event, this moment. A retry has the same created_at.
   const delivery = `${merchant}:${order.id}:${event}:${created_at}`;
   if (handled.has(delivery)) return; // a retry of a delivery we already handled
   handled.add(delivery);
 
   const k = `${merchant}:${order.id}`;
   const list = history.get(k) ?? [];
+  // One status change can arrive twice: order.status.updated and order.cancelled both report a cancel.
   if (list.at(-1)?.slug === slug) return; // the same change reported by a second event
   list.push({ slug, at: created_at });
   history.set(k, list);
@@ -35,6 +38,7 @@ const LABELS = {
 // Everything from the store is escaped before it goes into the HTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
 
+// A small branded HTML email (inline styles, so every mail app shows it), sent with Resend's API.
 async function emailTeam(order, slug) {
   const label = LABELS[slug];
   const number = order.reference_id ?? order.id;
