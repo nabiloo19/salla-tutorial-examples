@@ -1,4 +1,7 @@
 export default async (context: Product): Promise<Resp> => {
+  // New Arrival Badge: an App Function on product.created. Every new product gets a badge
+  // (its promotion title) that customers see on the product card, for example "وصل حديثًا".
+  // context.payload.data is the new product; context.settings.badge_text is the merchant's text.
   const product = context.payload.data;
   const badge = String(context.settings?.badge_text || "وصل حديثًا").slice(0, 30);
 
@@ -7,6 +10,7 @@ export default async (context: Product): Promise<Resp> => {
     return Resp.success().setData({ badged: false, reason: "has its own promotion title" });
   }
 
+  // Give up after 5 seconds. (The editor's type check has no AbortSignal.timeout, so use a controller.)
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 5000);
   try {
