@@ -1,3 +1,9 @@
+// The app's data in SQLite:
+//   stores   installed stores and their tokens
+//   deliveries  webhook deliveries already handled, so a retried webhook is processed once
+//   clubs    each store's club: price, perks, the member customer group
+//   members  each member and their status
+//   charges  every monthly charge and its result
 import Database from "better-sqlite3";
 
 const db = new Database(process.env.DB_FILE || "vip-club.db");

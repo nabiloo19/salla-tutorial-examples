@@ -1,3 +1,5 @@
+// The club: turning on Recurring Payments, members joining and cancelling, the daily run that charges
+// due members, and the customer group plus coupon that give members their perks.
 import db from "./db.js";
 import { sallaApi } from "./salla.js";
 

@@ -1,3 +1,10 @@
+// VIP Club: a paid monthly membership for a store's customers. Members pay a small amount every month
+// and get perks on every order (a member discount, plus free shipping if the merchant turns it on);
+// the merchant gets income they can count on. Charges run through Salla Recurring Payments.
+//
+// Files: server.js (webhooks, routes), db.js, club.js (joining, monthly charges, perks and
+// cancellation), salla.js (Merchant API), app.html (dashboard), snippet.js (the join box on the store).
+// Needs .env: SALLA_APP_ID, SALLA_CLIENT_ID, SALLA_CLIENT_SECRET, SALLA_WEBHOOK_SECRET; optional PORT.
 import "dotenv/config";
 import express from "express";
 import crypto from "node:crypto";
@@ -13,6 +20,8 @@ const app = express();
 
 // ---------- 1. Webhooks: verify, de-duplicate, store; calls to Salla run after the answer ----------
 
+// Salla signs every webhook: HMAC-SHA256 of the raw body with your webhook secret, sent in
+// X-Salla-Signature. Compared in constant time, so the check doesn't leak how much matched.
 function fromSalla(raw, signature) {
   const expected = crypto.createHmac("sha256", process.env.SALLA_WEBHOOK_SECRET).update(raw).digest("hex");
   const a = Buffer.from(expected), b = Buffer.from(signature || "");
@@ -44,6 +53,8 @@ const handleDelivery = db.transaction((hash, evt) => {
   return null;
 });
 
+// Salla posts every event to this one URL (your app's Webhook URL in the Partners Portal).
+// express.raw keeps the exact bytes, because the signature is over the body as sent.
 app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
   if (!fromSalla(req.body, req.get("X-Salla-Signature"))) return res.status(401).json({ error: "bad_signature" });
   const evt = JSON.parse(req.body.toString("utf8"));
@@ -136,6 +147,7 @@ app.get("/api/store/:storeId/club", (req, res) => {
 });
 
 app.get("/app", (req, res) => {
+  // Only the Salla dashboard (s.salla.sa) may show this page in a frame; other sites can't embed it.
   res.setHeader("Content-Security-Policy", "frame-ancestors https://s.salla.sa");
   res.sendFile(new URL("./app.html", import.meta.url).pathname);
 });
