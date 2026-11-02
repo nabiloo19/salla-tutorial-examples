@@ -1,4 +1,6 @@
 // customers.js
+// customer.created and customer.updated carry the whole customer; customer.login tells us when
+// they were last active. Every event upserts: create the contact or update it, never duplicate.
 export async function applyCustomerEvent(evt) {
   const { event, merchant, created_at, data: c } = evt;
   if (!["customer.created", "customer.updated", "customer.login"].includes(event)) return;
@@ -14,6 +16,7 @@ export async function applyCustomerEvent(evt) {
   };
   if (event === "customer.login") contact.last_seen_at = created_at;
 
+  // Your CRM's API will differ: this is the one call to adapt.
   const r = await fetch(`${process.env.CRM_URL}/contacts/upsert`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.CRM_KEY}` },
