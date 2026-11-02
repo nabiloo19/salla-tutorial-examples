@@ -6,7 +6,7 @@ The finished code of the Salla Apps tutorials on [docs.salla.dev](https://docs.s
 | --- | --- | --- |
 | [`00-hello-merchant`](00-hello-merchant) | Hello Merchant | [Build an App with Your Own Server](https://docs.salla.dev/doc-2483012) |
 | [`01-order-spotlight`](01-order-spotlight) | Order Spotlight | [Build Your First App](https://docs.salla.dev/doc-2472775) |
-| [`02b-recent-sales-popup`](02b-recent-sales-popup) | Recent Sales Popup | Show Recent Sales on Your Store |
+| [`02b-recent-sales-popup`](02b-recent-sales-popup) | Recent Sales Popup | [Show Recent Sales on Your Store](https://docs.salla.dev/doc-2500195) |
 | [`03-erp-sync`](03-erp-sync) | ERP Sync | [Sync a Private App with an ERP](https://docs.salla.dev/doc-2472815) |
 | [`04-gift-registry`](04-gift-registry) | Gift Registry | [Connect a Store with Custom Mode](https://docs.salla.dev/doc-2480611) |
 | [`05-best-sellers`](05-best-sellers) | Best Sellers | [Add a Feature That Needs a New Scope](https://docs.salla.dev/doc-2480612) |
@@ -42,7 +42,7 @@ The finished code of the Salla Apps tutorials on [docs.salla.dev](https://docs.s
 | [`35-hayy-courier`](35-hayy-courier) | Hayy Courier | [Connect a Local Courier with Salla AWB](https://docs.salla.dev/doc-2472802) |
 | [`36-whatsapp-confirm`](36-whatsapp-confirm) | WhatsApp Confirm | [WhatsApp Order Confirmations](https://docs.salla.dev/doc-2472800) |
 | [`37-store-sms`](37-store-sms) | Store SMS | [Send Store SMS and Login Codes](https://docs.salla.dev/doc-2480622) |
-| [`38-loyal-rewards`](38-loyal-rewards) | Loyal Rewards | Reward Your Loyal Customers |
+| [`38-loyal-rewards`](38-loyal-rewards) | Loyal Rewards | [Reward Your Loyal Customers](https://docs.salla.dev/doc-2501021) |
 | [`mcp-new-customer-welcome`](mcp-new-customer-welcome) | New Customer Welcome | [Fix a Broken App with Your AI Agent](https://docs.salla.dev/doc-2482644) |
 | [`mcp-last-pieces`](mcp-last-pieces) | Last Pieces | [Ship an App Function with the Partners MCP](https://docs.salla.dev/doc-2482645) |
 
