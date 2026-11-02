@@ -1,6 +1,8 @@
 // A sandbox SMS provider. It answers like a real provider's "send message"
 // endpoint, but nothing leaves your machine: each message lands in a phone-style
 // inbox at http://localhost:3000 and in previews/last-sms.txt.
+// Use it while you build: point the function's PROVIDER_URL at this server's /v1/messages, then
+// swap in your real provider's endpoint. Needs .env: SANDBOX_API_KEY (the key the function sends).
 import "dotenv/config";
 import express from "express";
 import Database from "better-sqlite3";

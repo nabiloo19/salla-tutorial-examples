@@ -1,4 +1,9 @@
 export default async (context:CommunicationEvent): Promise<Resp> => {
+  // Store SMS: an App Function on communication.sms.send. Once the merchant picks this app as the
+  // store's SMS sender, Salla runs it for every SMS the store sends: order updates, cart reminders,
+  // campaigns and the one-time login codes. data.notifiable holds the numbers, data.type why Salla
+  // is sending it, and data.content the ready text. The provider key and sender names are the
+  // merchant's app settings.
   // Your SMS provider's "send message" endpoint. Fixed in code, never taken from settings.
   const PROVIDER_URL = "https://YOUR-TUNNEL.trycloudflare.com/v1/messages";
 
