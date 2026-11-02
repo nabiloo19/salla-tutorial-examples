@@ -1,3 +1,16 @@
+// Warranty Cards: every completed order of a covered product gets a digital warranty card. The
+// customer opens it from an email, sees how long is left and files a claim from the card; the
+// merchant handles claims inside the Salla dashboard (repair, replace or reject, with a reply).
+//
+// How it works:
+//   1. App Functions on order.completed (functions/forward-purchase.ts) and order.refunded
+//      (functions/forward-refund.ts) send the order's covered items here, signed with the store's
+//      sync_secret. A refund voids the cards.
+//   2. We make a card per item with an unguessable link (card.html) and email it with Resend.
+//   3. The dashboard page (app.html) lists cards and claims.
+//
+// Needs .env: SALLA_APP_ID, SALLA_WEBHOOK_SECRET, PUBLIC_URL (your server's address, used in the card
+// links), RESEND_API_KEY, MAIL_FROM; optional MAIL_TEST_TO, PORT, DB_FILE.
 import "dotenv/config";
 import express from "express";
 import crypto from "node:crypto";
@@ -68,6 +81,8 @@ async function setUpStore(merchantId, accessToken) {
   db.prepare("UPDATE stores SET store_name = ? WHERE merchant_id = ?").run(String(store?.data?.name || ""), merchantId);
 }
 
+// Salla posts every event to this one URL (your app's Webhook URL in the Partners Portal).
+// express.raw keeps the exact bytes, because the signature is over the body as sent.
 app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
   const expected = crypto.createHmac("sha256", process.env.SALLA_WEBHOOK_SECRET).update(req.body).digest("hex");
   if (!same(expected, req.get("X-Salla-Signature"))) return res.status(401).json({ error: "bad_signature" });
@@ -75,6 +90,8 @@ app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
 
   const event = JSON.parse(req.body.toString("utf8"));
   const merchantId = event.merchant;
+  // Easy Mode: Salla sends the store's access and refresh tokens in this event when the
+  // merchant installs or reauthorizes the app. expires is in seconds.
   if (event.event === "app.store.authorize") {
     secretFor(merchantId);
     db.prepare("UPDATE stores SET access_token = ? WHERE merchant_id = ?").run(event.data.access_token, merchantId);
@@ -85,6 +102,7 @@ app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
     const token = db.prepare("SELECT access_token FROM stores WHERE merchant_id = ?").get(merchantId)?.access_token;
     if (token) setUpStore(merchantId, token).catch((err) => console.error("Setup failed for", merchantId, err.message));
   }
+  // The merchant removed the app: delete what we kept for the store.
   if (event.event === "app.uninstalled") {
     for (const table of ["claims", "warranties", "stores"]) {
       db.prepare(`DELETE FROM ${table} WHERE merchant_id = ?`).run(merchantId);
@@ -252,6 +270,7 @@ app.post("/api/claims/:id", express.json(), async (req, res) => {
 });
 
 app.get("/app", (req, res) => {
+  // Only the Salla dashboard (s.salla.sa) may show this page in a frame; other sites can't embed it.
   res.setHeader("Content-Security-Policy", "frame-ancestors https://s.salla.sa");
   res.sendFile(new URL("./app.html", import.meta.url).pathname);
 });

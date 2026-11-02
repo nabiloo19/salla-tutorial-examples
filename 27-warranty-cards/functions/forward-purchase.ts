@@ -1,4 +1,7 @@
 export default async (context: OrderCompletedEvent): Promise<Resp> => {
+  // An App Function on order.completed: Salla runs it when an order is completed. It sends the
+  // order's products in the covered categories (the warranty_categories setting) to your server,
+  // which issues the cards. Only the customer's first name and email leave Salla.
   const SERVER_URL = "https://your-server.example.com"; // your server, no slash at the end
 
   const order = context.payload.properties;

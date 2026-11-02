@@ -1,4 +1,6 @@
 export default async (context:OrderRefundedEvent): Promise<Resp> => {
+  // An App Function on order.refunded: tells your server which products were refunded, so their
+  // warranty cards are voided.
   const SERVER_URL = "https://your-server.example.com"; // your server, no slash at the end
 
   const refund = context.payload.properties;
