@@ -1,3 +1,11 @@
+// COD Risk Check: flags risky cash-on-delivery orders before the merchant ships them.
+// The lesson is the two parts of Salla billing that need your own code:
+//   - add-ons that renew when your app says so (we track each period and renew it on time),
+//   - Pay As You Go: each check uses balance, and we stop when it runs out.
+// Get either wrong and a merchant loses what they paid for, or uses what they didn't.
+//
+// simulate-addon.mjs sends a signed add-on purchase to this server while you test.
+// Needs .env: SALLA_APP_ID, SALLA_CLIENT_ID, SALLA_CLIENT_SECRET, SALLA_WEBHOOK_SECRET; optional PORT, DEMO_CHECKS.
 import "dotenv/config";
 import express from "express";
 import crypto from "node:crypto";
@@ -282,12 +290,16 @@ setTimeout(hourly, 5000);
 
 // ---------- Webhooks ----------
 
+// Salla signs every webhook: HMAC-SHA256 of the raw body with your webhook secret, sent in
+// X-Salla-Signature. Compared in constant time, so the check doesn't leak how much matched.
 function fromSalla(raw, signature) {
   const expected = crypto.createHmac("sha256", process.env.SALLA_WEBHOOK_SECRET).update(raw).digest("hex");
   const a = Buffer.from(expected), b = Buffer.from(signature || "");
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+// Salla posts every event to this one URL (your app's Webhook URL in the Partners Portal).
+// express.raw keeps the exact bytes, because the signature is over the body as sent.
 app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
   if (!fromSalla(req.body, req.get("X-Salla-Signature"))) return res.status(401).json({ ok: false });
   res.status(200).json({ ok: true });
@@ -401,6 +413,7 @@ app.post("/api/blocklist", express.json(), async (req, res) => {
 });
 
 app.use("/app", (req, res, next) => {
+  // Only the Salla dashboard (s.salla.sa) may show this page in a frame; other sites can't embed it.
   res.setHeader("Content-Security-Policy", "frame-ancestors https://s.salla.sa");
   next();
 });

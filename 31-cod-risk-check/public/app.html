@@ -1,4 +1,8 @@
 <!doctype html>
+<!--
+  The COD Risk Check page, inside the Salla merchant dashboard: flagged orders, the add-on and
+  the Pay As You Go balance.
+-->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -76,11 +80,13 @@
 <script type="module">
   import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk";
 
+  // Connect to the dashboard first. layout gives the merchant's language, text direction and theme.
   const { layout } = await embedded.init();
   const root = document.documentElement;
   root.lang = layout.locale;
   root.dir = layout.dir;
   root.dataset.theme = layout.theme || "light";
+  // Follow the dashboard live when the merchant switches between light and dark.
   embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
 
   const ar = layout.locale === "ar";
@@ -88,9 +94,11 @@
   const money = (n) => new Intl.NumberFormat(layout.locale, { style: "currency", currency: "SAR", maximumFractionDigits: 0 }).format(n);
   const day = (iso) => (iso ? new Date(iso.includes("T") ? iso : iso.replace(" ", "T") + "Z").toLocaleDateString(layout.locale, { day: "numeric", month: "long" }) : "");
 
+  // The title and the main button live in the dashboard's own top bar, not inside the page.
   embedded.page.setTitle(t("فحص طلبات الدفع عند الاستلام", "COD risk check"));
   embedded.nav.setAction({ title: t("تحديث", "Refresh"), value: "refresh", icon: "hgi hgi-stroke hgi-refresh" });
 
+  // A short-lived token that proves which store this is. The server checks it with Salla.
   const token = embedded.auth.getToken();
   const page = document.getElementById("page");
 
@@ -288,6 +296,7 @@
   });
 
   await run(() => api("/api/overview"));
+  // Tell the dashboard the page is ready, so it removes its own loading screen.
   embedded.ready();
 </script>
 </body>
