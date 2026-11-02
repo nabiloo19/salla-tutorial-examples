@@ -1,3 +1,17 @@
+// Group Buying: customers start a group on a product page and share it; if it fills in time, every
+// member gets a single-use coupon for the group price.
+//
+// The tutorial's lesson is authentication on both sides:
+//   - Merchant side: the dashboard page swaps Salla's short-lived embedded token for our own signed
+//     session (/api/session), checked on every merchant call.
+//   - Customer side: the store snippet sends the customer's Salla login token, and we ask Salla who
+//     it is. A customer id sent by the browser is never trusted.
+//
+// Files: server.js (webhooks, routes), groups.js (deals, groups and coupons in SQLite), session.js
+// (signed sessions), app.html (dashboard page), snippet.js (the product page box),
+// attack-test.js (npm run attack: tries the common attacks and expects each to fail).
+// Needs .env: SALLA_APP_ID, SALLA_CLIENT_ID, SALLA_CLIENT_SECRET, SALLA_WEBHOOK_SECRET, SESSION_SECRET;
+// optional SESSION_MINUTES and PORT.
 import "dotenv/config";
 import express from "express";
 import crypto from "node:crypto";
@@ -13,21 +27,28 @@ const SALLA_API = "https://api.salla.dev/admin/v2";
 
 // ---------- 1. Webhooks: check the signature, save the store's tokens ----------
 
+// Salla signs every webhook: HMAC-SHA256 of the raw body with your webhook secret, sent in
+// X-Salla-Signature. Compared in constant time, so the check doesn't leak how much matched.
 function fromSalla(raw, signature) {
   const expected = Buffer.from(crypto.createHmac("sha256", process.env.SALLA_WEBHOOK_SECRET).update(raw).digest("hex"));
   const given = Buffer.from(signature || "");
   return expected.length === given.length && crypto.timingSafeEqual(expected, given);
 }
 
+// Salla posts every event to this one URL (your app's Webhook URL in the Partners Portal).
+// express.raw keeps the exact bytes, because the signature is over the body as sent.
 app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
   if (!fromSalla(req.body, req.get("X-Salla-Signature"))) return res.status(401).end();
   res.status(200).end();
   const event = JSON.parse(req.body.toString("utf8"));
+  // Easy Mode: Salla sends the store's access and refresh tokens in this event when the
+  // merchant installs or reauthorizes the app. expires is in seconds.
   if (event.event === "app.store.authorize") {
     const { access_token, refresh_token, expires } = event.data;
     groups.saveTokens(event.merchant, { access_token, refresh_token, expires_at: expires * 1000 }); // expires is a Unix time in seconds
     console.log("Connected store", event.merchant);
   }
+  // The merchant removed the app: delete what we kept for the store.
   if (event.event === "app.uninstalled") {
     groups.forgetStore(event.merchant);
     console.log("Removed the data of store", event.merchant);
@@ -83,6 +104,7 @@ async function sallaApi(merchantId, method, path, body) {
 // ---------- 3. The dashboard page. Only the Salla dashboard may show it in a frame. ----------
 
 app.get("/app", (req, res) => {
+  // Only the Salla dashboard (s.salla.sa) may show this page in a frame; other sites can't embed it.
   res.setHeader("Content-Security-Policy", "frame-ancestors https://s.salla.sa");
   res.sendFile("app.html", { root: import.meta.dirname });
 });

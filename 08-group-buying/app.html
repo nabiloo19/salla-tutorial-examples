@@ -1,4 +1,8 @@
 <!doctype html>
+<!--
+  The Group Buying page, inside the Salla merchant dashboard: start a deal, see open and filled
+  groups, stop a deal. It works with our own session, made from Salla's embedded token.
+-->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -100,15 +104,18 @@
 <script type="module">
   import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk@0.2.6";
 
+  // Connect to the dashboard first. layout gives the merchant's language, text direction and theme.
   const { layout } = await embedded.init();
   const root = document.documentElement;
   root.lang = layout.locale;
   root.dir = layout.dir;
   root.dataset.theme = layout.theme || "light";
+  // Follow the dashboard live when the merchant switches between light and dark.
   embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
 
   const ar = layout.locale === "ar";
   const t = (a, e) => (ar ? a : e);
+  // The title and the main button live in the dashboard's own top bar, not inside the page.
   embedded.page.setTitle(t("الشراء الجماعي", "Group Buying"));
 
   const page = document.getElementById("page");
@@ -141,6 +148,7 @@
   }
 
   async function signIn() {
+    // A short-lived token that proves which store this is. The server checks it with Salla.
     const token = embedded.auth.getToken();
     if (!token) return cannotSignIn(t("افتح التطبيق من لوحة تحكم متجرك في سلة.", "Open the app from your Salla dashboard."));
 

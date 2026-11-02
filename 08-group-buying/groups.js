@@ -1,3 +1,6 @@
+// The app's data in SQLite: store tokens, the merchant's group deals, the customer groups and their
+// members, and the coupons made when a group fills. Merchant functions always take the merchant from
+// the session, customer functions the customer Salla confirmed.
 import Database from "better-sqlite3";
 import crypto from "node:crypto";
 

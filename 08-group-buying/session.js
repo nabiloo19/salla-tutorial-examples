@@ -1,3 +1,5 @@
+// Our own session for the dashboard page: { merchant, user, expiry }, signed with SESSION_SECRET
+// (HMAC), so it can't be edited to point at another store.
 import crypto from "node:crypto";
 
 // A session is "data.signature". Only a server that knows SESSION_SECRET can make the signature,
