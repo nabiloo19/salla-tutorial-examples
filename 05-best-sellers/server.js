@@ -1,9 +1,9 @@
 // Best Sellers: shows this month's top 10 products inside the Salla merchant dashboard.
 // Version 2 adds a Loyal customers card, which needs a new permission (Customers read). The app
-// checks which scopes the store granted, and asks the merchant to reauthorize when one is missing.
+// checks which scopes the store granted, and asks the merchant to update the app when one is missing.
 //
-// How it works: Salla sends the store's token on install (and again with the new scopes on
-// reauthorize); the dashboard page asks /api/report, which reads this month's orders from the
+// How it works: Salla sends the store's token on install (and again, with the new scopes, when the
+// merchant updates the app); the dashboard page asks /api/report, which reads this month's orders from the
 // Merchant API and builds both cards.
 //
 // Needs .env: SALLA_APP_ID and SALLA_WEBHOOK_SECRET (Partners Portal > your app); PORT is optional.
@@ -113,7 +113,7 @@ async function salla(accessToken, path) {
 
 // "customers.read_write" also allows reading, so it counts as "customers.read".
 // The scopes the store granted come with its token (app.store.authorize). A feature that needs
-// a scope the store hasn't granted yet shows a "reauthorize" message instead of failing.
+// a scope the store hasn't granted yet shows an "update the app" message instead of failing.
 function hasScope(granted, needed) {
   const scopes = granted.split(" ");
   const resource = needed.split(".")[0];
