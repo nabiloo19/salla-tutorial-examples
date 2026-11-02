@@ -1,9 +1,16 @@
 <!doctype html>
+<!--
+  The Low-Stock Alerts page, shown inside the Salla merchant dashboard.
+  It uses the Embedded SDK for everything the dashboard already draws: the title, the
+  "Check now" button in the top bar, toasts and the loading bar. The page itself only
+  draws the stat tiles and the product list, in the dashboard's theme and language.
+-->
 <html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Low-stock alerts</title>
+<!-- Colours follow the dashboard: light by default, dark when data-theme="dark". -->
 <style>
   :root {
     --primary: #004d5b; --accent: #73fcd7; --success: #00b259; --danger: #f5434a; --warning: #d97706;
@@ -53,18 +60,23 @@
 <script type="module">
   import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk";
 
+  // Connect to the dashboard first. layout says the merchant's language, text direction and theme.
   const { layout } = await embedded.init();
   const root = document.documentElement;
   root.lang = layout.locale;
   root.dir = layout.dir;
   root.dataset.theme = layout.theme || "light";
+  // The merchant can switch light/dark while the page is open: follow it live.
   embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
 
   const ar = layout.locale === "ar";
+  // t(arabic, english): every label exists in both languages.
   const t = (a, e) => (ar ? a : e);
+  // The title and the "Check now" button live in the dashboard's own top bar, not in the page.
   embedded.page.setTitle(t("تنبيهات المخزون المنخفض", "Low-stock alerts"));
   embedded.nav.setAction({ title: t("تحديث الآن", "Check now"), value: "refresh", icon: "hgi hgi-stroke hgi-refresh" });
 
+  // A short-lived token that proves which store this is. The server checks it with Salla.
   const token = embedded.auth.getToken();
   const page = document.getElementById("page");
 
@@ -134,6 +146,7 @@
     page.append(card);
   }
 
+  // Ask the server for the list. refresh: true makes it re-check the store's stock first.
   async function load(refresh = false) {
     embedded.ui.loading.show();
     try {
@@ -153,9 +166,11 @@
     }
   }
 
+  // "Check now" in the top bar sends its value here.
   embedded.nav.onActionClick((value) => { if (value === "refresh") load(true); });
 
   await load();
+  // Tell the dashboard the page is ready, so it removes its own loading screen.
   embedded.ready();
 </script>
 </body>
