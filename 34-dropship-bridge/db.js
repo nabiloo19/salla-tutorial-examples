@@ -1,3 +1,9 @@
+// The app's data in SQLite:
+//   stores             installed stores and their tokens
+//   deliveries  webhook deliveries already handled, so a retried webhook is processed once
+//   suppliers          the merchant's suppliers
+//   supplier_products  which supplier sends which product
+//   purchase_orders    one per supplier per order, with its private link and tracking
 import Database from "better-sqlite3";
 
 const db = new Database(process.env.DB_FILE || "dropship.db");

@@ -1,3 +1,5 @@
+// The bridge: split an order by supplier, cancel with the order, and each supplier step (accept,
+// report a problem, mark shipped) pushed back to Salla as a shipment with tracking.
 import crypto from "node:crypto";
 import db from "./db.js";
 import { sallaApi } from "./salla.js";

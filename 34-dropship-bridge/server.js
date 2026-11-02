@@ -1,3 +1,11 @@
+// Dropship Bridge: a store that sells from several suppliers. Each new order is split by supplier into
+// purchase orders; each supplier gets a link to their own page (supplier.html) to accept, report a
+// problem or add the tracking number, and the tracking goes straight back to the Salla order.
+//
+// Files: server.js (webhooks, routes), db.js, bridge.js (splitting orders and the supplier steps),
+// salla.js (Merchant API), app.html (the merchant's dashboard page), supplier.html (the supplier's page).
+// Needs .env: PUBLIC_URL (your server's address, for the supplier links), SALLA_APP_ID, SALLA_CLIENT_ID,
+// SALLA_CLIENT_SECRET, SALLA_WEBHOOK_SECRET; optional PORT.
 import "dotenv/config";
 import express from "express";
 import crypto from "node:crypto";
@@ -13,6 +21,8 @@ const app = express();
 
 // ---------- 1. Webhooks: verify, de-duplicate, store ----------
 
+// Salla signs every webhook: HMAC-SHA256 of the raw body with your webhook secret, sent in
+// X-Salla-Signature. Compared in constant time, so the check doesn't leak how much matched.
 function fromSalla(raw, signature) {
   const expected = crypto.createHmac("sha256", process.env.SALLA_WEBHOOK_SECRET).update(raw).digest("hex");
   const a = Buffer.from(expected), b = Buffer.from(signature || "");
@@ -46,6 +56,8 @@ const handleDelivery = db.transaction((hash, evt) => {
   return null;
 });
 
+// Salla posts every event to this one URL (your app's Webhook URL in the Partners Portal).
+// express.raw keeps the exact bytes, because the signature is over the body as sent.
 app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
   if (!fromSalla(req.body, req.get("X-Salla-Signature"))) return res.status(401).json({ error: "bad_signature" });
   const evt = JSON.parse(req.body.toString("utf8"));
@@ -169,6 +181,7 @@ supplierApi.post("/shipped", async (req, res) => {
 app.use("/api/po/:token", supplierApi);
 
 app.get("/app", (req, res) => {
+  // Only the Salla dashboard (s.salla.sa) may show this page in a frame; other sites can't embed it.
   res.setHeader("Content-Security-Policy", "frame-ancestors https://s.salla.sa");
   res.sendFile(new URL("./app.html", import.meta.url).pathname);
 });
