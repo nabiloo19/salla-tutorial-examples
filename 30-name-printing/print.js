@@ -1,3 +1,5 @@
+// Name printing: the fonts and colours (more with the add-on), cleaning the name the customer typed,
+// and turning each order's cart note into a print job.
 import db from "./db.js";
 import { features } from "./billing.js";
 

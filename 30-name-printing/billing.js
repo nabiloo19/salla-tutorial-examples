@@ -1,3 +1,4 @@
+// What the store paid for: its plan and the fonts-and-colours add-on, from Salla's billing events.
 import db from "./db.js";
 
 // What each thing a merchant can pay for unlocks. The add-on's slug is the one you set in the Portal.

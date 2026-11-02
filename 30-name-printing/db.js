@@ -1,3 +1,9 @@
+// The app's data in SQLite:
+//   stores          installed stores and their tokens
+//   deliveries  webhook deliveries already handled, so a retried webhook is processed once
+//   subscriptions   each store's plan and add-ons, from Salla's billing events
+//   print_products  the products the merchant turned name printing on for
+//   print_jobs      one job per printed name, from the order
 import Database from "better-sqlite3";
 
 const db = new Database(process.env.DB_FILE || "printing.db");

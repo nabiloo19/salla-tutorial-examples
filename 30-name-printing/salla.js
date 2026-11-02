@@ -1,3 +1,4 @@
+// Merchant API calls for a store, with its access token refreshed safely (one refresh at a time).
 import db from "./db.js";
 
 const API = "https://api.salla.dev/admin/v2";
