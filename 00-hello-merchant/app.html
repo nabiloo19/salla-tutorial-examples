@@ -1,4 +1,8 @@
 <!doctype html>
+<!--
+  The Hello Merchant page, shown inside the Salla merchant dashboard. It asks the server for
+  today's numbers and shows them in the dashboard's own theme and language.
+-->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -61,21 +65,25 @@
 <script type="module">
   import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk@0.2.6";
 
+  // Connect to the dashboard first. layout gives the merchant's language, text direction and theme.
   const { layout } = await embedded.init();
   const root = document.documentElement;
   root.lang = layout.locale;
   root.dir = layout.dir;
   root.dataset.theme = layout.theme || "light";
+  // Follow the dashboard live when the merchant switches between light and dark.
   embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
 
   const ar = layout.locale === "ar";
   const t = (arabic, english) => (ar ? arabic : english);
   const locale = ar ? "ar-SA-u-nu-latn" : "en";
   const inRiyadh = { timeZone: "Asia/Riyadh" };
+  // The title and the main button live in the dashboard's own top bar, not inside the page.
   embedded.page.setTitle(t("اليوم في متجرك", "Today at a Glance"));
   embedded.nav.setAction({ title: t("تحديث", "Refresh"), value: "refresh", icon: "hgi hgi-stroke hgi-refresh" });
 
   const page = document.getElementById("page");
+  // A short-lived token that proves which store this is. The server checks it with Salla.
   const token = embedded.auth.getToken();
 
   // Store and customer names come from the store, so they always go in as text, never as HTML
@@ -196,6 +204,7 @@
   try {
     if (!token) throw new Error("Open this page from the Salla dashboard");
     await load(false);
+    // Tell the dashboard the page is ready, so it removes its own loading screen.
     embedded.ready(); // only now does the dashboard show your page
   } catch (err) {
     console.error(err);

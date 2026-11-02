@@ -1,3 +1,13 @@
+// Hello Merchant: a small Salla app on your own server. Opened in the Salla dashboard, it greets the
+// store by name and shows today's orders count, today's sales and today's latest five orders.
+//
+// How it works:
+//   1. Install: Salla sends the store's access token to /webhooks/salla (Easy Mode), and we keep it.
+//   2. The merchant opens the app: Salla loads /app (app.html) inside its dashboard.
+//   3. The page sends its embedded token to /api/today. We ask Salla which store it belongs to,
+//      then read today's orders from the Merchant API with that store's access token.
+//
+// Needs .env: SALLA_APP_ID and SALLA_WEBHOOK_SECRET (Partners Portal > your app); PORT is optional.
 import "dotenv/config";
 import express from "express";
 import crypto from "node:crypto";
@@ -25,6 +35,8 @@ function isFromSalla(rawBody, signature) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+// Salla posts every event to this one URL (your app's Webhook URL in the Partners Portal).
+// express.raw keeps the exact bytes, because the signature is over the body as sent.
 app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
   if (!isFromSalla(req.body, req.get("X-Salla-Signature"))) {
     return res.status(401).end();
@@ -33,6 +45,8 @@ app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
 
   const event = JSON.parse(req.body.toString("utf8"));
 
+  // Easy Mode: Salla sends the store's access and refresh tokens in this event when the
+  // merchant installs or reauthorizes the app. expires is in seconds.
   if (event.event === "app.store.authorize") {
     const { access_token, refresh_token, expires } = event.data;
     db.prepare(
@@ -46,6 +60,7 @@ app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
     console.log(`Saved tokens for store ${event.merchant}`);
   }
 
+  // The merchant removed the app: delete what we kept for the store.
   if (event.event === "app.uninstalled") {
     db.prepare("DELETE FROM stores WHERE merchant_id = ?").run(event.merchant);
     console.log(`Removed store ${event.merchant}`);
@@ -67,6 +82,7 @@ async function verifyDashboardToken(token) {
 
 // 3. Merchant API calls, made with the store's saved access token.
 // Access tokens expire (see `expires`). To renew them, read "Keep Access Tokens Fresh".
+// One GET call to Salla's Merchant API for a store, with its access token.
 async function salla(accessToken, path) {
   const res = await fetch(`https://api.salla.dev/admin/v2${path}`, {
     headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
@@ -135,6 +151,7 @@ app.post("/api/today", express.json(), async (req, res) => {
 
 // 4. The page itself. Let only the Salla dashboard show it in an iframe.
 app.get("/app", (req, res) => {
+  // Only the Salla dashboard (s.salla.sa) may show this page in a frame; other sites can't embed it.
   res.setHeader("Content-Security-Policy", "frame-ancestors https://s.salla.sa");
   res.sendFile(fileURLToPath(new URL("./app.html", import.meta.url)));
 });
