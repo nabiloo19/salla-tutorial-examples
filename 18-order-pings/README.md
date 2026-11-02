@@ -42,4 +42,12 @@ The server listens on port 3000.
 
 ## Test it
 
-Follow the "Test it" steps of the tutorial: https://docs.salla.dev/doc-2473089
+1. **Place an order.** Open your demo store, add a product to the cart and complete checkout (or create an order from the dashboard).
+2. **Watch Telegram.** Your phone buzzes within seconds: the order number, total, customer and products, with an **فتح الطلب في سلة** button that opens the order in the dashboard.
+3. **Try a fake request.** ```bash
+   curl -X POST https://YOUR_TUNNEL/webhooks/salla -d '{"event":"order.created"}'
+   ```
+
+   It's rejected with `401`. Nothing is sent to Telegram.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2473089

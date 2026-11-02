@@ -14,4 +14,9 @@ Follow the setup step of the tutorial in the Partners Portal.
 
 ## Test it
 
-Follow the "Test it" steps of the tutorial: https://docs.salla.dev/doc-2482645
+1. Install the app with the link your agent gave you.
+2. In your demo store, create a product with quantity **4** (or use one you have).
+3. Create an order that buys **1** of it. Open the product: its promotion title now says **"آخر 3 قطع"**.
+4. Create an order that buys the last **3**. The badge is gone, because there's nothing left to sell.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2482645

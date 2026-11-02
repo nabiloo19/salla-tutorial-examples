@@ -41,4 +41,10 @@ The server listens on port 3000.
 
 ## Test it
 
-Follow the "Test it" steps of the tutorial: https://docs.salla.dev/doc-2478121
+1. **Add a product.** In the demo store's dashboard, add a product with a price and stock. Open `/catalog/<store id>` on your server: the product is there.
+2. **Change the price.** Edit the price and save. The catalog shows the new price within seconds.
+3. **Hide it.** Hide the product. Its `status` becomes `hidden`.
+4. **Run low on stock.** Give the product a low-stock alert level of 5 (`notify_quantity` in the Merchant API), then lower its stock to 2. The catalog shows `quantity: 2` and `lowStock: true`.
+5. **Delete it.** Delete the product. It disappears from the catalog.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2478121

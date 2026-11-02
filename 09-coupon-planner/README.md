@@ -43,13 +43,15 @@ You should see `Coupon Planner is running on port 3000`. Set `PORT` in `.env` to
 
 ## Test it
 
-1. Install the app on your demo store. The server saves the store's access token from the `app.store.authorize` webhook.
-2. Open Coupon Planner in the demo store dashboard. Three tabs appear, with **New coupon** in the top bar.
-3. On Overview, click **Plan a coupon** next to White Friday, then **Create coupon** in the top bar. A toast confirms and the coupon appears on the Coupons tab and on the store's own Coupons page.
-4. Click **New coupon** and pick Ramadan: the dates stay empty, because Hijri occasions move every year. Pick them yourself.
-5. Open Calendar and reload: it stays on Calendar. The log lists your changes.
-6. On Coupons, click **Delete**: the red dialog appears. Cancel keeps the coupon, Delete removes it from the store.
-7. Switch the dashboard to English and to dark mode: everything follows.
+1. **Install the app.** Install the app on your demo store. Your server receives `app.store.authorize` and saves the store's access token.
+2. **Open the app.** In the demo store dashboard, open Coupon Planner. Three tabs appear in the sub-navigation, with Overview highlighted and **New coupon** in the top bar.
+3. **Plan a coupon.** On Overview, click **Plan a coupon** next to White Friday. The form opens with the dates and the code filled in, and the top bar button says **Create coupon**. Click it. A toast confirms, and the coupon appears on the Coupons tab and on your store's own Coupons page in the dashboard.
+4. **Try a Hijri occasion.** Click **New coupon** and pick Ramadan. The dates stay empty with a note. Click **Create coupon** without dates: an error toast asks for them.
+5. **Switch tabs and reload.** Open Calendar, then reload the page. It opens on Calendar, with Calendar highlighted. The log shows the coupon you created.
+6. **Delete.** On Coupons, click **Delete**. The red dialog appears. Cancel keeps the coupon; Delete removes it from your store and adds a line to the log.
+7. **Language and theme.** Switch the dashboard to English, then to dark mode. Tabs, buttons, dialogs, toasts and dates follow.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2480614
 
 ## Files
 

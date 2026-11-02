@@ -46,4 +46,10 @@ The server listens on port 3000 (change it with `PORT`).
 
 ## Test it
 
-Follow the "Test it" steps of the tutorial: https://docs.salla.dev/doc-2480621
+1. **Install and launch.** Start the server and the tunnel, then install the app on your demo store. Open the app, pick the membership product, keep 10% and free shipping, and press **أطلق النادي**. In the store dashboard, **العملاء** now has the group **نادي VIP**, and **الكوبونات** has the code **VIP**, limited to that group.
+2. **Join.** Open the membership product on your demo store in a private window. The button reads **انضم للنادي**. Add it to the cart and pay with a test card. The member shows in the app, and the customer is in the group.
+3. **Use the benefits.** As the same customer, buy any product and type **VIP** in the coupon box: 10% off and free shipping. Try the code as a different customer: Salla refuses it.
+4. **Renew.** Stop the server and set the member's `valid_till` to yesterday in `vip-club.db`, then start the server. Within seconds it charges the subscription. When `subscription.charge.succeeded` arrives, the member is paid through next month.
+5. **Cancel.** Press **إلغاء العضوية**. The member shows **ألغى · المزايا حتى** with the end of the paid month, and the code still works for them until then.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2480621

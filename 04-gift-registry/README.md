@@ -35,11 +35,13 @@ The server listens on port 3000 (change it with `PORT`) and keeps its data in `r
 
 ## Test it
 
-1. Open `https://YOUR-ADDRESS/callback`. You should see "Missing authorization code": the route is live.
-2. Open `https://YOUR-ADDRESS/connect`, sign in to your demo store and approve. The page says the store is connected.
-3. Reload that page. It says "Your store is already connected" (the code works only once).
-4. On the store, log in as a customer, open a product without options and press **أنشئ القائمة وأضف هذا المنتج** (Create the list and add this product). Open the list with **عرض قائمتي** (View my list).
-5. Open the list link in a private window, log in as a second customer and press **اشترِ هذه الهدية** (Buy this gift). Complete the order. The gift now shows **تم شراؤها** (Bought).
+1. **Connect from your app.** Open `/connect`, sign in to your demo store and approve. You see "تم ربط" and your store's name, and the `stores` table in `registry.db` has its tokens.
+2. **Refresh the callback page.** Reload the success page. The page says "متجرك مربوط مسبقاً" (Your store is already connected). Salla rejected the reused code with `invalid_grant`, and the callback recognised it.
+3. **Install from Salla's side.** Uninstall the app from the demo store, then install it from the Portal's demo store list. If the store won't let you reinstall straight away, wait a few minutes. The callback has no cookie this time, and the store still connects.
+4. **Make a gift list.** On the store, log in as a customer and open a product without options. Under the add-to-cart button, pick زواج or مولود جديد, type a name and press **أنشئ القائمة وأضف هذا المنتج**. Add one more product from its page, then press **عرض قائمتي** and copy the link with **انسخ الرابط**.
+5. **Buy a gift as a friend.** Open the link in a private window and log in as a second customer. Press **اشترِ هذه الهدية**: the product lands in the cart with the `#GL-` note. Complete the order. Open the link again: the gift shows **تم شراؤها** (Bought) and the count goes up.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2480611
 
 ## Files
 

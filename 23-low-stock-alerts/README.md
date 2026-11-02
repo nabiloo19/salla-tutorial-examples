@@ -42,4 +42,9 @@ The server listens on port 3000.
 
 ## Test it
 
-Follow the "Test it" steps of the tutorial: https://docs.salla.dev/doc-2472797
+1. **Install.** Install the app on your demo store and keep the threshold at 5. Open it from **Installed Apps**: the tiles and the product list are already there.
+2. **Change the threshold.** Set the threshold to 1 in the app's settings and save. A few seconds later, click **Check now**: only items with 1 left or sold out remain, and the tiles change.
+3. **Trigger the low-stock event.** Give a product a low-stock alert level of 5 (`notify_quantity`) and lower its stock below it. When `product.quantity.low` arrives, the app re-checks the store.
+4. **Uninstall.** Uninstall the app. Everything it kept for the store is deleted.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2472797

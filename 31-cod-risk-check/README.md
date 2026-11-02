@@ -48,4 +48,16 @@ The server listens on port 3000 (change it with `PORT`).
 
 ## Test it
 
-Follow the "Test it" steps of the tutorial: https://docs.salla.dev/doc-2472743
+1. **Install the app.** Install the app on your demo store. The terminal shows `Store 123456789 connected`. Note this number: it's your merchant id. Your demo store has no Pay As You Go plan, so it gets the 20 test checks from `DEMO_CHECKS`.
+
+2. **Open the page.** In the store dashboard, open the app. You see **20 test checks left**, the Blocklist Shield card marked **Off**, and no orders yet.
+
+3. **Place a cash on delivery order.** Place an order in your demo store and choose cash on delivery. The terminal shows `Order 12345: charged`. Click **Refresh** at the top of the page: the order has a score of 40 (cash on delivery), and 19 test checks are left.
+
+4. **Turn on the add-on.** Run `node simulate-addon.mjs 123456789` with your merchant id. Refresh the page: Blocklist Shield is **Active** and shows the next renewal date, one month from today.
+
+5. **Block a number.** Type the mobile number you used for the order, with its country code if it isn't Saudi (the app reads `05…` and `5…` as Saudi numbers), and click **Block number**. Place another cash on delivery order with that number. Its score is 100, with the reason **Blocked number**.
+
+> **What a demo store can't show:** Your demo store has no paid plan, so the real `POST /apps/balance` write, the `POST .../renew` call and the `app.subscription.renewed` event only happen once a merchant pays for your published app. Test those paths with signed test webhooks against your server, as the helper above does.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2472743

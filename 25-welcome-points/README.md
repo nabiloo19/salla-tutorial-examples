@@ -43,4 +43,9 @@ The server listens on port 3000.
 
 ## Test it
 
-Follow the "Test it" steps of the tutorial: https://docs.salla.dev/doc-2480618
+1. **Install.** Install the app on your demo store and leave the secret field empty. Within seconds your server writes the store's secret.
+2. **A real sign-up.** Open your demo store in a private window and create a customer account. Your server's `accounts` table gets a row for the new customer, and the customer's loyalty balance shows 100 points. Check it with `GET /customers/loyalty/points?customer_id=<id>`: you'll see `points: 100` with your reason as the note.
+3. **A forged request.** Send the same body to `/salla/customers` with a wrong `Authorization` header. Your server answers `401`.
+4. **The same customer twice.** Send the real request again. The server answers `is_new: false`, and the customer still has 100 points, not 200.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2480618

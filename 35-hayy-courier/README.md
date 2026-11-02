@@ -58,4 +58,10 @@ The server listens on port 3000 (change it with `PORT`).
 
 ## Test it
 
-Follow the "Test it" steps of the tutorial: https://docs.salla.dev/doc-2472802
+1. **Install on a demo store.** Install the app on a [demo store](https://docs.salla.dev/doc-2472774). Your server logs `Courier account ready for store ...`.
+2. **Create a label.** In the demo store, make sure the store address is in Riyadh. Open an order with a Riyadh address, choose **Create shipping label** and pick your company. The label opens as a PDF with the barcode and the cash to collect.
+3. **Try a city you don't cover.** Do the same for an order to Jeddah. The merchant sees "مندوب الحي يوصل داخل الرياض فقط" and no label is made.
+4. **Deliver it.** Open `https://YOUR-PUBLIC-URL/ops` (user `ops`, your `OPS_PASSWORD`). Assign a driver, mark it picked up, then out for delivery. Each step appears on the Salla order. Open the tracking link from the order, read the PIN, and enter it on the board to finish.
+5. **Cancel.** Create a second label and cancel it from the order before assigning a driver: it cancels. Create a third, assign a driver and mark it picked up, then cancel: Salla shows that the driver already has it.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2472802

@@ -42,4 +42,8 @@ The server listens on port 3000.
 
 ## Test it
 
-Follow the "Test it" steps of the tutorial: https://docs.salla.dev/doc-2478124
+1. **Add a customer.** In the demo store's dashboard, open **Customers**, add a customer with a name, phone and email, and save. Open `http://localhost:4000/contacts`: the contact is there, with the phone number joined into one.
+2. **Edit the customer.** Change the customer's name and save. The same contact updates; no duplicate appears.
+3. **Log in as the customer.** Log in to the store as that customer. The contact gets a `last_seen_at`.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2478124

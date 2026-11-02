@@ -34,14 +34,59 @@ The server listens on port 3000 (change it with `PORT`) and keeps its data in `r
 
 ## Test it
 
-Use **Test Plans** on your demo store to start, renew, cancel and expire the plan and each add-on.
+Test Plans in the Portal sends the trial and plan events to your webhook. Nothing there sends add-on or cancel events, so add this small script to your project. It signs an event with your webhook secret, exactly as Salla does, and sends it to your server:
 
-1. Install the app and start the trial. Open the app: **الباقة** shows **تجربة**.
-2. Under **منتجات التأجير**, add a product with 2 units.
-3. Open the product on the store, pick three days and press **احجز هذه الأيام**. Complete the order: the booking shows under **الحجوزات**.
-4. Buy the `deposits` add-on: the deposit and late fee fields open.
-5. Expire the plan: the product page is a normal product page again, and your bookings are kept.
-6. Stop the server, run `sqlite3 rentals.db "UPDATE subscriptions SET status = 'inactive' WHERE item_type = 'plan'"`, start it, and press **تحقق من اشتراكك**: the plan is active again.
+```javascript title="send-test-event.mjs"
+// Sends one signed billing event to your local server, signed the way Salla signs webhooks.
+// Test Plans covers the trial and the plans. Use this for add-ons and cancellations.
+//   node send-test-event.mjs <merchant_id> app.subscription.started more-items
+//   node send-test-event.mjs <merchant_id> app.subscription.canceled
+import "dotenv/config";
+import crypto from "node:crypto";
+
+const [merchant, event, addon] = process.argv.slice(2);
+if (!merchant || !event) throw new Error("Usage: node send-test-event.mjs <merchant_id> <event> [add-on slug]");
+
+// Salla's created_at is Riyadh time, "YYYY-MM-DD HH:mm:ss". Ours must match so event order still works.
+const now = new Date().toLocaleString("sv-SE", { timeZone: "Asia/Riyadh" });
+const body = JSON.stringify({
+  event,
+  merchant: Number(merchant),
+  created_at: now,
+  data: addon
+    ? { item_type: "addon", item_slug: addon, plan_type: "once", start_date: now, end_date: null, features: [] }
+    : { item_type: "plan", item_slug: null, features: [] }, // a cancel without end_date keeps the stored one
+});
+const signature = crypto.createHmac("sha256", process.env.SALLA_WEBHOOK_SECRET).update(body).digest("hex");
+
+const res = await fetch(`http://localhost:${process.env.PORT || 3000}/webhooks/salla`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "X-Salla-Signature": signature },
+  body,
+});
+console.log(event, addon || "plan", "->", res.status, await res.text());
+```
+
+1. **Install.** Start the server and the tunnel, then install the app on your demo store. Open the app in the dashboard: the plan shows **غير مشترك** and you can't add products yet.
+2. **A trial.** In the Portal, use **Test Plans** (see [Pricing Plans and Trials](https://docs.salla.dev/doc-2472803)) and press **Install** on **Install Trial**. Reload the app: the plan shows **تجربة** with its end date. Under **منتجات التأجير**, add 5 products. The add button stops at **5 / 5**.
+3. **Rent something.** Open one of those products on your demo store. Pick three days and press **احجز هذه الأيام**. The cart has the product with quantity 3. Complete the order. In the app, the booking is under **الحجوزات**. Open the product page again: those days are listed as fully booked if the product has one unit.
+4. **The add-ons.** Test Plans sends the trial and plan events. For add-ons, use the script above (your store's id is the `merchant` in any event your server received):
+
+   ```bash
+   node send-test-event.mjs <merchant_id> app.subscription.started more-items
+   ```
+
+   Add a sixth product. Then send it for `deposits`: the late fee and deposit fields unlock.
+5. **Cancel, then expire.** Press **Subscribe** on a plan in Test Plans, then cancel it with the script:
+
+   ```bash
+   node send-test-event.mjs <merchant_id> app.subscription.canceled
+   ```
+
+   The app shows **ملغى · يعمل حتى** with the end date, and customers can still book. Press **End** on the plan in Test Plans: the notice appears, and the product pages go back to the theme's normal add-to-cart.
+6. **Drift on purpose.** Stop your server, start the plan again with Test Plans, and start the server. The event never arrived, so the app still says the plan ended. Press **تحقق من اشتراكك**: Rentals asks Salla, turns the plan back on, and logs the fix in the card.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2472739
 
 ## Files
 

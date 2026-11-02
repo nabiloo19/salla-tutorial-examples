@@ -33,15 +33,40 @@ The server listens on port 3000 (change it with `PORT`).
 
 ## Test it
 
-1. With the server running, run the attack test in a second terminal:
+1. **Run the attack test.** Keep the server running and, in a second terminal, run:
 
    ```bash
    npm run attack
    ```
 
-   Every line should say `PASS`. It tries a made-up Salla token, an edited session, an expired session, another store's data, a made-up customer token and a customer id in the request body.
-2. Install the app on your demo store, open it from the dashboard menu and create a group deal.
-3. Open the product on the store while logged in as a customer, press **ابدأ مجموعة**, and open the group link in another browser with a second customer account to join.
+   Every line should say `PASS`:
+
+   ```text
+   Merchant side (the embedded page)
+   PASS  A made-up Salla token gets no session
+   PASS  No session: can't read the dashboard data
+   PASS  Store A's session edited to say store B is rejected
+   PASS  An expired session is rejected
+   PASS  Store A sees its own deal and not store B's
+   PASS  Store A can't stop store B's deal
+   PASS  Store B's deal is still live
+
+   Customer side (the snippet)
+   PASS  A made-up customer token can't start a group
+   PASS  A customer_id in the body doesn't join anyone
+   PASS  Store B's group still has one member
+   PASS  Store B's group can't be read through store A
+   PASS  A store without the app gets nothing
+
+   All checks passed. Every answer came from Salla, not from the browser.
+   ```
+2. **Open the app in the dashboard.** Install the app on your demo store and open it from the dashboard menu. You should see the title **الشراء الجماعي**, a **عرض جديد** button at the top, and the empty state.
+3. **Create a group deal.** Press **عرض جديد**, search for a product, pick 3 people, a lower group price and 48 hours, then press **ابدأ العرض**. A green message appears and the deal shows under **العروض الحالية**.
+4. **Watch the session end.** Stop the server, start it again with `SESSION_MINUTES=1 npm start`, and reopen the app. Press **عرض جديد**, pick a product, wait a little over a minute, then press **ابدأ العرض**. The page reloads with a fresh Salla token, your form is still filled, and a message asks you to press the button again.
+5. **Start a group as a customer.** Open the product on your store and log in as a customer. Press **ابدأ مجموعة**. You see 1 of 3 seats taken, the time left, **شارك على واتساب** and **انسخ رابط المجموعة**. Press **انسخ رابط المجموعة** to copy the group link.
+6. **Fill the group.** Open the group link in another browser, log in with a second customer account and press **انضم لهذه المجموعة**. Do the same with a third account. The box says **اكتملت المجموعة!** and shows a code. Apply it in the cart: the price drops to the group price. Back in the dashboard, the group is under **اكتملت**.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2472731
 
 ## Files
 

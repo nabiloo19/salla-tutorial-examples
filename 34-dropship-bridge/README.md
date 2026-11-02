@@ -46,4 +46,10 @@ The server listens on port 3000 (change it with `PORT`).
 
 ## Test it
 
-Follow the "Test it" steps of the tutorial: https://docs.salla.dev/doc-2472726
+1. **Install and set up.** Start the server and the tunnel, then install the app on your demo store. Open the app and add a supplier with your own WhatsApp number, and link two products to them.
+2. **Order.** Create an order in your store dashboard (**الطلبات** → **طلب جديد**) with one linked product and one product that isn't linked, and choose shipping and delivery for it. The linked product must need shipping. The app shows one purchase order with only the linked product, and the profit.
+3. **Be the supplier.** Press **أرسل واتساب** and open the link on your phone. You see the product, the size and the address, and no prices. Press **استلمت الطلب**, then enter a courier and a tracking number and press **تم الشحن**.
+4. **The customer's side.** Open the order in the store dashboard: it has a shipment under your app's name with the tracking number. In the app, the purchase order says the tracking is on the order.
+5. **Cancel.** Place another order and cancel it before the supplier ships. The supplier's link now says not to ship it.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2472726

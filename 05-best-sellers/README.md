@@ -42,20 +42,13 @@ Put the `https://...trycloudflare.com` address it prints in the Webhook URL and 
 
 ## Test it
 
-Part 1, a store without the new scope:
+1. **Install version 1 on your demo store.** In the Partners Portal, open your app, find your demo store in the testing section and click **Install App**. Approve the install in the store dashboard.
+2. **Watch your terminal.** You should see `Saved tokens for store 123456789 (settings.read orders.read offline_access)`. No `customers.read` yet.
+3. **Open the app.** In the demo store dashboard, open your installed apps and click Best Sellers. You see this month's orders, items sold and top products. The **Loyal customers** card says **فعّل بطاقة العملاء الأوفياء** (Turn on Loyal customers) and lists the update steps. Nothing on the page fails, and your terminal shows no errors.
 
-1. In the Partners Portal, install the app on your demo store.
-2. Your terminal prints `Saved tokens for store <id> (settings.read orders.read offline_access)`.
-3. Open the app in the demo store dashboard. You see this month's best sellers, and the **Loyal customers** card asks you to update the app. Nothing fails.
+This is what every merchant who installed version 1 sees after you ship version 2, until they update.
 
-Part 2, add the scope:
-
-4. In the Partners Portal, open **App Scope**, set **Customers** to **Read**, and save.
-5. In the demo store dashboard, open your installed apps, choose **Reauthorize** on the app, and approve the new permission.
-6. Your terminal prints `Saved tokens for store <id>` with `customers.read` in the scope.
-7. Open the app again (or click **Refresh** (تحديث)). The **Loyal customers** card now lists your repeat customers.
-
-Uninstall the app to finish. Your terminal prints `Removed store <id>`.
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2480612
 
 ## Files
 

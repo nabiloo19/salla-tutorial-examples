@@ -38,11 +38,14 @@ The server listens on port 3000 (change it with `PORT`) and keeps its data in `w
 
 ## Test it
 
-1. Install the app on your demo store. The server log stays quiet; your app settings now have a `sync_secret`.
-2. Place an order on the store and mark it **Completed** in the dashboard.
-3. Open the app in the dashboard: the card is under **البطاقات**. Copy its link and open it: that's what the customer sees.
-4. File a claim from the card. It appears under **طلبات الضمان**. Approve it with **قبول: استبدال** and a reply, and reload the card: the customer sees the decision.
-5. Refund the order: the card shows **ملغى بعد الاسترجاع**.
+1. **Install.** Start the server and the tunnel, then install the app on your demo store. Within seconds your server writes the store's secret. Open the app in the dashboard: there are no cards yet.
+2. **A completed order.** Open your demo store in a private window, buy a product and complete the order. In the store dashboard, mark the order **Completed**. Refresh the app: the card is under **البطاقات**.
+3. **The customer's side.** Copy the card link and open it on your phone. File a claim. It appears under **طلبات الضمان** in the dashboard.
+4. **Decide.** Approve the claim with **قبول: استبدال** and a reply. Reload the card on your phone: the customer sees the decision and your reply.
+5. **Refund.** Refund the order. The card now says **ملغى بعد الاسترجاع**, and the claim form is gone.
+6. **A forged request.** Send a purchase to `/salla/purchases` with a wrong `Authorization` header. Your server answers `401`.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2480619
 
 ## Files
 

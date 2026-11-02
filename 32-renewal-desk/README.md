@@ -51,4 +51,12 @@ The server listens on port 3000 (change it with `PORT`).
 
 ## Test it
 
-Follow the "Test it" steps of the tutorial: https://docs.salla.dev/doc-2472736
+To see a renewal without waiting a month, set **Renew every** to `1` day while you test.
+
+1. **Install and configure.** Install the app on your demo store. In the app settings, enter the ID of the product to sell as a subscription and set **Renew every** to `1`.
+2. **Subscribe as a customer.** Open the product page on the demo store. The button reads **اشترك** (Subscribe). Buy it with a card. Your server receives `subscription.created`.
+3. **Open Renewal Desk.** In the Salla dashboard, open the app. The subscription appears under **التجديدات القادمة** (Coming up) with tomorrow's date.
+4. **Charge it.** The next day, click **شغّل التجديد الآن** (Run renewals now). The toast says one renewal was sent. When `subscription.charge.succeeded` arrives, a new order appears in the store and **آخر العمليات** (Recent activity) shows **تم التحصيل** (Charged).
+5. **Check the one-charge rule.** Click **Run renewals now** again. The toast says nothing is due: the subscription now renews the day after.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2472736

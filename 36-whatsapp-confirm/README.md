@@ -44,4 +44,13 @@ The server listens on port 3000 (change it with `PORT`).
 
 ## Test it
 
-Follow the "Test it" steps of the tutorial: https://docs.salla.dev/doc-2472800
+You don't need a Meta account for this part.
+
+1. **Install the app.** Install the app on your demo store. Leave **طريقة الإرسال** on **معاينة فقط** and save the settings.
+2. **Make it the store's WhatsApp sender.** In the store dashboard, go to **Apps > Settings > Customize**, find the **WhatsApp** channel, choose your app and save.
+3. **Trigger a message.** Open an order that has a customer with a phone number and change its status. Make sure the store sends WhatsApp messages for that status.
+4. **Open the inbox.** Open your app's page in the dashboard. The order's WhatsApp message appears in the inbox as the customer would see it, with the reason (for example **تحديث حالة الطلب**) and a masked number. No message was sent to the customer.
+
+> **Preview mode holds back every WhatsApp message:** While your app is the store's WhatsApp sender and preview mode is on, no WhatsApp message reaches customers, including login codes. Use preview mode on a demo store, or before the merchant picks your app as the WhatsApp sender.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2472800

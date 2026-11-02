@@ -24,4 +24,19 @@ Or follow the setup step of the tutorial in the Partners Portal by hand.
 
 ## Test it
 
-Follow the "Test it" steps of the tutorial: https://docs.salla.dev/doc-2473090
+1. **Install the app.** Install your app on the demo store. The install screen asks for the badge text; keep "وصل حديثًا".
+2. **Preview in the editor.** In the editor's right panel, choose your demo store in **Demo Store**, enter the ID of a product that has no promotion title in **Product**, and click **Save and Preview**. The panel shows the result:
+
+   ```json
+   {
+     "data": { "badged": true, "product_id": 444825281 },
+     "message": "Success",
+     "success": true,
+     "status": 200
+   }
+   ```
+
+   That product now has the badge.
+3. **Add a real product.** In the demo store's dashboard, add a new product. Within seconds it has the **وصل حديثًا** badge, and customers see it on the product card in the store.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2473090

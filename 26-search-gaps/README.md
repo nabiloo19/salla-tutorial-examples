@@ -32,9 +32,13 @@ The server listens on port 3000 (change it with `PORT`) and keeps its data in `s
 
 ## Test it
 
-1. Install the app on your demo store. Your server saves the store's token.
-2. On the store, search for something you don't sell, a few times.
-3. Open the app in the dashboard: the search shows under its group with a count.
+1. **Install.** Install the app on your demo store. Within seconds your server logs no error, and the `stores` table has a row for the store.
+2. **Search for something the store doesn't sell.** Open the store, and search for a product it doesn't have, for example `عباية سوداء`. Search again as `عبايه سوداء`. In the Portal, the function's logs show two runs, and the server's `gaps` table has one row with `searches = 2`.
+3. **Open the dashboard.** In the store's dashboard, open the app. "عباية سوداء" is at the top of **يبحثون عنها ولا يجدونها** with **2 مرة**.
+4. **Close the gap.** Add a product named "عباية سوداء" to the store, then press **افحص الكتالوج**. The search moves to **صار لها منتج** with a link to the product.
+5. **A forged request.** Send the same body to `/salla/searches` with a wrong `Authorization` header. Your server answers `401`.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2472722
 
 ## Files
 

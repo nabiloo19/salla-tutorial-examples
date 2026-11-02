@@ -40,11 +40,11 @@ Put the `https://...trycloudflare.com` address it prints in the Webhook URL and 
 
 ## Test it
 
-1. In the Partners Portal, install the app on your demo store.
-2. Your terminal prints `Saved tokens for store <id>`.
-3. In the demo store dashboard, open the app. You see the greeting with your store name, today's orders count and sales, and today's latest orders.
-4. Click **Refresh** (تحديث) at the top of the page after a new order to update the numbers.
-5. Uninstall the app. Your terminal prints `Removed store <id>`.
+1. **Install on your demo store.** In the Partners Portal, open your app, find your demo store in the testing section and click **Install App**. Approve the install in the store dashboard.
+2. **Watch your terminal.** You should see `Saved tokens for store 123456789`. That is the `app.store.authorize` webhook arriving.
+3. **Open the app.** In the demo store dashboard, open your installed apps and click Hello Merchant. Your page loads inside the dashboard and greets the store by name.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2483012
 
 ## Files
 

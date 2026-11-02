@@ -41,4 +41,8 @@ The server listens on port 3000 (change it with `PORT`).
 
 ## Test it
 
-Follow the "Test it" steps of the tutorial: https://docs.salla.dev/doc-2472799
+While you build, the **preview** in Report Creator is where you see your reports with a demo store's real data. Place a few test orders at different prices and with different payment methods, then pick the store again to refresh the preview.
+
+Merchants see your reports in their dashboard once your app is published: Salla shows a report on the merchant dashboard after it's published. A demo store with your unpublished app doesn't show them in its Reports page.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2472799

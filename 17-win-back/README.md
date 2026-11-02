@@ -30,8 +30,10 @@ While testing, keep `QUIET_DAYS=0` and set `TEST_TO` to your own email, so no re
 
 ## Test it
 
-1. Open the app in the dashboard: one card per quiet customer with a drafted message.
-2. Edit a message, click **Send** in the top bar and confirm.
-3. Check your inbox. Open the app again: that customer is gone for 90 days.
+1. Demo store orders are all recent, so keep `QUIET_DAYS=0` while you test: every customer with an email counts as quiet. `TEST_TO` sends every email to your own address, so no real customer is contacted. Remove both before you go live.
+2. Open the app in the dashboard. Each customer appears on a card with a drafted message that mentions what they bought.
+3. Change a word in a message, keep its box ticked, click **Send** in the top bar and confirm.
+4. Check your inbox. The email shows the store's logo, your edited text, the products the customer bought (each one links to its page) and a **Shop now** button.
+5. Open the app again. The customer is gone from the list: they won't be contacted again for 90 days.
 
-Only first names and product names are sent to the AI. Say so in your listing and privacy policy.
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2480617

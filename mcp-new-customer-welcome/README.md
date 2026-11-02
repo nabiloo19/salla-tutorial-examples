@@ -15,4 +15,6 @@ Follow the setup step of the tutorial in the Partners Portal.
 
 ## Test it
 
-Follow the "Test it" steps of the tutorial: https://docs.salla.dev/doc-2482644
+Create another new customer and an order for them. Wait a minute, then open **Customers**, **Customer groups**: the **"عملاء جدد"** group is there, with your customer in it. Place a second order for the same customer: nothing changes, because they're not new anymore.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2482644

@@ -43,4 +43,9 @@ The server listens on port 3000.
 
 ## Test it
 
-Follow the "Test it" steps of the tutorial: https://docs.salla.dev/doc-2478123
+1. **Leave a cart.** Log in to the demo store as a customer with an email address you can read, add a product to the cart, and leave without paying.
+2. **Wait for the event.** Salla sends `abandoned.cart` once it treats the cart as abandoned. On our demo store that took about 30 minutes.
+3. **Check the inbox.** With `WAIT_MINUTES=1`, the reminder arrives right after the event: the customer's first name, how many items are waiting and the total, with a **أكمل طلبك** button that opens the cart. On a demo store, the button lands on a "store under maintenance" page, because demo stores only open through the preview link from your Partners account. On a live store it opens the customer's cart.
+4. **Come back and order.** Repeat with a second cart, then complete the order before the reminder is due. No reminder is sent.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2478123

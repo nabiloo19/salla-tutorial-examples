@@ -45,12 +45,14 @@ npm run test:step
 
 ## Test it
 
-1. In your demo store, create a customer group (Customers, Customer Groups), for example **عملاء الجملة**, and add a customer to it.
-2. Install the app on the demo store. The onboarding step opens.
-3. Type a group name that doesn't exist and `abc` as the minimum. Both fields show an error at once, and the group error lists your store's real groups.
-4. Type `عملاء الجملة` and `١٠٠٠` (Arabic digits work). The step saves.
-5. On the store, log in as the customer in that group. A **طلب الجملة** button appears. Open it, fill a few quantities, and press **أضف الكل إلى السلة** once you pass the minimum. Everything lands in the cart.
-6. Log in as a customer outside the group: no button.
+1. In your demo store, create a customer group under **Customers, Customer Groups**, for example **عملاء الجملة**, and add a customer to it.
+2. Point the webhook URL at your tunnel, install the app on the demo store, and wait for `Store ... connected` in the server log. The onboarding step opens.
+3. Type `عملاء جملة` (a group that doesn't exist) and `abc` as the minimum, and save. Both fields show an error together, and the group error lists your store's real groups.
+4. Type `عملاء الجملة`, choose **مبلغ**, type `١٠٠٠` and save. The step says it saved, and the server log shows `wholesale rule saved`.
+5. On the store, log in as the customer in the group. The **طلب الجملة** button appears. Fill a few quantities: the button stays off until the total reaches 1000. Press it, and every line lands in the cart.
+6. Log in as a customer outside the group. There's no button.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2472733
 
 ## Files
 

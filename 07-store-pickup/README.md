@@ -39,10 +39,13 @@ npm test
 
 ## Test it
 
-1. Install the app on your demo store. Salla sends `app.store.authorize` and the server logs `Saved tokens for store ...`.
-2. Open the app's settings in the store dashboard, fill in every field and save. The server logs `Saved pickup settings for store ...`.
-3. Open the app's page in the dashboard. You see whether pickup is open now, your days and hours, the fee, the contact details and a preview of the pickup badge.
-4. Untick every pickup day and try to save. Salla refuses ("اختر قيمة واحدة على الأقل") because the field is required.
+1. **Install the app.** In the Partners Portal, open your app, find your demo store in the testing section and click **Install App**. Approve the install in the store dashboard. Your terminal prints `Saved tokens for store 123456789`.
+2. **Fill in the form.** Open the app's settings in the store dashboard (Salla may open them for you right after the install). Fill in every field: tick a few pickup days, set the fee to `5.5`, choose the **كامل** (full) badge and upload a photo, then save. Your terminal prints `Saved pickup settings for store 123456789`.
+3. **Open the page.** In the demo store dashboard, open your installed apps and click Store Pickup. You see **الاستلام متاح الآن** (pickup is open now) or when it opens next, your pickup days with today outlined, the hours, the fee `5.5 ر.س`, your contact details with the staff PIN shown only as **محفوظ** (saved), and a preview of the badge in your colour with your photo and instructions.
+4. **Try to break it.** Back in the app settings, untick every pickup day and save. Salla refuses with **اختر قيمة واحدة على الأقل** (choose at least one), because the field is `required` in the form. Your code still copes with an empty list: if a store's settings ever arrive without days, the page says pickup is closed and warns that customers won't see it. Tick the days again and close the settings.
+5. **Pause pickup.** Set **إيقاف الاستلام مؤقتا حتى** (pause pickup until) to a date next week and save. After Refresh, the page says pickup is paused and when it comes back.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2480613
 
 ## Files
 

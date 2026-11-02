@@ -44,4 +44,10 @@ The server listens on port 3000 (change it with `PORT`).
 
 ## Test it
 
-Follow the "Test it" steps of the tutorial: https://docs.salla.dev/doc-2480620
+1. **A trial.** Start the server and the tunnel, install the app on your demo store, and start a trial with **Test Plans** (see [Pricing Plans and Trials](https://docs.salla.dev/doc-2472803)). Open the app: **0 من 1**, the trial.
+2. **Start a raffle.** Fill in a prize, keep 100 SAR per chance, and press **ابدأ السحب**. Open your store: the banner shows on the home page.
+3. **Enter.** Place two orders on your demo store, one of 250 SAR and one under 100 SAR. The app lists one entry with 2 chances. Cancel that order from the store dashboard: the entry turns **ملغى**. Place another order of 300 SAR.
+4. **Draw.** Press **اسحب الفائز**. The winner card shows the name, phone and the ticket. The bar is full: **1 من 1**. Reload the store: the banner congratulates the winner.
+5. **The plan.** Start Basic with Test Plans. The app shows **0 من 2** for the new period. Start a new raffle (a raffle with a winner takes no more entries), place two orders and draw: **1 من 2**. Press **اسحب فائزًا آخر**: the bar turns red at 2 of 2 and suggests Pro. Start Pro: **8** draws, and the warning turns amber from 7.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2480620

@@ -26,8 +26,10 @@ npm start
 
 ## Test it
 
-1. On your demo store, add three products with no category.
-2. Open the app in the dashboard: one card per suggested category.
-3. Untick one product, click **Apply** in the top bar and confirm. The ticked products now have their category.
+1. On your demo store, add three products with no category, for example a perfume, a phone cover and a coffee mug.
+2. Open the app in the dashboard. The products appear in one card per suggested category.
+3. Untick one product, rename one new category on its card, then click **Apply** in the top bar and confirm.
+4. Open **Products** in the dashboard. The ticked products have their category, the new categories exist under **Categories** with your new name, and the unticked product is unchanged.
+5. Open the app again. Only the unticked product is left.
 
-Only product names are sent to the AI. Say so in your listing and privacy policy.
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2472798

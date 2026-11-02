@@ -43,4 +43,9 @@ The server listens on port 3000.
 
 ## Test it
 
-Follow the "Test it" steps of the tutorial: https://docs.salla.dev/doc-2478122
+1. **Place an order.** Place an order on the demo store. No email yet: a new order has no status change.
+2. **Complete it.** In the dashboard, set the order's status to **Completed**. An email arrives with a green **تم التنفيذ** badge, the total and an **Open order** button.
+3. **Cancel it.** Set the status to **Canceled**. One red **ملغي** email arrives, even though Salla sends two events.
+4. **Return it.** Set the status to **Returned**. One amber **مسترجع** email arrives. Open `/orders/<store id>/<order id>/history`: it lists `completed`, `canceled` and `restored`, once each.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2478122

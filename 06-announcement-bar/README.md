@@ -27,6 +27,10 @@ npm start
 
 ## Test it
 
-1. Install the app on your demo store, open its settings, turn the bar on, type a message and save. The server prints `Settings saved for store …`.
-2. Open the store: the bar is at the top.
-3. Put a link in the message and save: the form refuses it.
+1. **Update the app on your demo store.** Reinstall or update the app on your demo store so it picks up the new settings form and snippet.
+2. **Fill in the form.** In the demo store dashboard, open your app's settings. Turn the bar on, type "شحن مجاني للطلبات فوق 200 ريال" in Arabic and "Free shipping over 200 riyals" in English, pick a color and save. The form shown during install has only one box for the message; the English box appears when you open the app's settings afterwards.
+3. **Check your server.** Your terminal prints `Settings saved for store …` with the values.
+4. **Check the store.** Open the demo store. The bar appears at the top in your color. If your store has English turned on, switch the language and the message switches too.
+5. **Turn it off.** Switch **Show the bar** off and save. Reload the store: the bar is gone. If it is still there, wait a few minutes and reload, or open the store in a private window: the store picks up saved settings with a delay.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2472780

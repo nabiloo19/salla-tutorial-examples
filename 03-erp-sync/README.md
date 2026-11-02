@@ -50,4 +50,9 @@ The server listens on port 3000 (change it with `PORT`).
 
 ## Test it
 
-Follow the "Test it" steps of the tutorial: https://docs.salla.dev/doc-2472815
+1. **Test on a demo store.** Install the app on a [demo store](https://docs.salla.dev/doc-2472774), point the settings at a test ERP, change stock in the ERP and watch it reach Salla. Place an order and watch it reach the ERP.
+2. **Publish the private app.** Send the publish request from your app's page in the Partners Portal.
+3. **Install on the merchant's store.** Send the merchant a Merchant Store Access Request from your app's page. They approve it, approve the scopes and fill in the ERP settings.
+4. **First full sync.** When the merchant saves the ERP settings, the first sync copies all current stock. The schedule takes over from there.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2472815

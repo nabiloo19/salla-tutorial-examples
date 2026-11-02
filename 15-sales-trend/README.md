@@ -25,5 +25,8 @@ npm start
 
 ## Test it
 
-1. Install the app on your demo store. The server prints `Rolled up store …`.
-2. In Report Creator, pick the demo store to preview: the chart shows the last 30 days.
+In your app's **Report Creator**, create a report with display type **Plot**. Enter the URL with the `{store_id}` placeholder, `https://your-app.com/reports/sales-trend?store_id={store_id}`: Salla fills it in and only then sends the token. Put the expression above in the **map** field, pick a demo store to preview, and save. The preview fetches again only when you pick a store.
+
+Merchants see the report in their dashboard once your app is published. Until then, the preview is where you check it.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2472756

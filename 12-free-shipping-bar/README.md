@@ -22,4 +22,10 @@ Or follow the setup step of the tutorial in the Partners Portal by hand.
 
 ## Test it
 
-Follow the "Test it" steps of the tutorial: https://docs.salla.dev/doc-2472796
+1. **Set the goal.** On your demo store, open your app's settings, set the goal to 200 and save.
+2. **Open the store.** Visit the store. The bar shows "Add 200 SAR more".
+3. **Add products.** Add a product to the cart. The bar fills and the amount drops straight away, without reloading.
+4. **Reach the goal.** Keep adding until the subtotal passes 200. The message changes to "You've got free shipping!".
+5. **Check the console.** Open the browser developer tools. There should be no red errors, and only one `#fsb-progress` element on the page.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2472796

@@ -40,4 +40,11 @@ The server listens on port 3000 (change it with `PORT`).
 
 ## Test it
 
-Follow the "Test it" steps of the tutorial: https://docs.salla.dev/doc-2480622
+1. **Install and fill the settings.** Install the app on your demo store. In the settings form, paste the same value you put in `SANDBOX_API_KEY` as the API key, and type a sender name such as `MyStore`. Save.
+2. **Preview in the editor.** In the function editor's right panel, choose your demo store, enter the ID of any customer, and click **Save and Preview**. The panel shows `"success": true` with the `type`, `sent` and `parts`, and the message appears in your inbox at `http://localhost:3000`.
+3. **Make it the store's SMS app.** In the demo store dashboard, go to **Apps → Settings → Customize**, choose your app for SMS and save. Change an order's status: the update appears in your inbox, with its parts count.
+4. **Break it on purpose.** Change the API key in the app settings to a wrong value and preview again. The function returns `SMS delivery failed (0 of 1 sent)`, the inbox stays the same, and the log shows only the type and the counts.
+
+> **Login codes on demo stores:** Check that login codes arrive through your app on a real store before you rely on it.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2480622

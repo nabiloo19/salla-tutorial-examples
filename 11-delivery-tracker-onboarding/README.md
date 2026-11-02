@@ -33,10 +33,16 @@ The server listens on port 3000 (change it with `PORT`) and keeps its data in `o
 
 ## Test it
 
-1. Install the app on your demo store. The server prints `Store … connected`.
-2. In step 1, a key that doesn't start with `dt_` is refused under the field. `dt_` plus at least 17 more characters is accepted.
-3. Fill step 2, skip step 3. The server prints `-> ready`.
-4. Post to `/onboarding/connectaccount` without an `Authorization` header: `401`.
+Start the server with `node server.js`, start your tunnel, and make sure the webhook URL and every `SERVER_URL` use the tunnel's address.
+
+1. **Install.** Under **App Testing**, click **Install App** next to a demo store. Your server prints `Store … connected`, and the onboarding opens with your three steps in order.
+2. **A wrong key.** In step 1, enter a key that doesn't start with `dt_`. The error **هذا المفتاح غير صحيح** appears under the key. Then enter `dt_` followed by at least 17 more characters: you move on.
+3. **Required steps block.** Try to finish without step 2. You can't activate the app until it's saved.
+4. **Skip the optional step.** Leave step 3 empty. The app still activates, and your server prints `-> ready`.
+5. **Submit twice.** Open the step again, change the number of orders and save. Your table still has one row for the store, with the new number.
+6. **A forged save.** Send `POST /onboarding/connectaccount` with any merchant id and no `Authorization` header. Your server answers `401`.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2480615
 
 ## Files
 

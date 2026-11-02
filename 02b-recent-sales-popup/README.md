@@ -33,10 +33,13 @@ The server listens on port 3000 (change it with `PORT`) and keeps its data in `s
 ## Test it
 
 1. Install the app on your demo store.
-2. Place an order on the store (or create one in the dashboard).
-3. Open any store page and wait about 8 seconds: the popup shows the order. On that product's page, its sale comes first.
-4. Press ✕: no more popups until you open the store in a new tab.
-5. Cancel the order: it no longer shows.
+2. Place an order on the store, or create one in the dashboard. Your server log stays quiet: that's normal.
+3. Open the store and wait about 8 seconds. The popup shows the order: the customer's first name, the product, and "قبل دقيقة".
+4. Open that product's page: its sale comes first.
+5. Press ✕, then open another page: no popup. Open the store in a new tab: it's back.
+6. Cancel the order in the dashboard and reload the store: the popup is gone.
+
+The tutorial has the full walkthrough: https://docs.salla.dev/doc-2500195
 
 ## Files
 
