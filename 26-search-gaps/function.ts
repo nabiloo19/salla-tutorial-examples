@@ -1,14 +1,16 @@
 export default async (context:ProductSearched): Promise<Resp> => {
-  const p = context.payload.properties;
-  const found = p.results_count ?? p.results;
+  // The live event sends total_results; the editor's type file only knows results_count and results
+  const p: any = context.payload.properties;
+  const found = p.total_results ?? p.results_count ?? p.results;
 
   // Only empty searches matter to this app. Skip everything else right away.
   if (typeof found !== "number" || found > 0) return Resp.success().setData({ skipped: true });
   const query = String(p.query || "").trim();
   if (query.length < 2) return Resp.success().setData({ skipped: true });
 
-  const secret = context.settings?.sync_secret;
-  if (!secret) return Resp.error().setStatus(412).setMessage("sync_secret missing");
+  // The key your server checks. It lives here, not in app settings: a setting your server writes
+  // can take a long time to reach the function. Your function's code is visible to you, not to merchants.
+  const FUNCTION_KEY = "YOUR_FUNCTION_KEY";
 
   // Send only what the dashboard needs: no IP, no device, no customer details.
   const body = JSON.stringify({
@@ -23,7 +25,7 @@ export default async (context:ProductSearched): Promise<Resp> => {
   try {
     const res = await fetch("https://YOUR_SERVER/salla/searches", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${FUNCTION_KEY}` },
       body,
       signal: controller.signal,
     });

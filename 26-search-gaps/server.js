@@ -8,8 +8,7 @@ const db = new Database("search-gaps.db");
 db.exec(`
 CREATE TABLE IF NOT EXISTS stores (
   merchant_id INTEGER PRIMARY KEY,
-  access_token TEXT NOT NULL,
-  secret TEXT NOT NULL
+  access_token TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS gaps (
   merchant_id INTEGER NOT NULL,
@@ -38,20 +37,10 @@ function gapKey(query) {
     .slice(0, 80);
 }
 
-// 1. On install: keep the store's token, and give the store its own secret in the hidden "sync_secret" setting.
-async function onAuthorize(merchantId, accessToken) {
-  const old = db.prepare("SELECT secret FROM stores WHERE merchant_id = ?").get(merchantId);
-  const secret = old?.secret || crypto.randomBytes(32).toString("hex");
-  db.prepare(`INSERT INTO stores (merchant_id, access_token, secret) VALUES (?, ?, ?)
-    ON CONFLICT(merchant_id) DO UPDATE SET access_token = excluded.access_token`).run(merchantId, accessToken, secret);
-
-  const url = `https://api.salla.dev/admin/v2/apps/${process.env.SALLA_APP_ID}/settings`;
-  const headers = { Authorization: `Bearer ${accessToken}`, Accept: "application/json", "Content-Type": "application/json" };
-  // Saving app settings replaces every value, so read them first and send them all back.
-  const current = await fetch(url, { headers }).then((r) => (r.ok ? r.json() : null));
-  const settings = { ...(current?.data?.settings || {}), sync_secret: secret };
-  const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(settings) });
-  if (!res.ok) console.error("Could not save sync_secret for", merchantId, res.status);
+// 1. On install: keep the store's token. The catalog check uses it to look for products that now match a gap.
+function onAuthorize(merchantId, accessToken) {
+  db.prepare(`INSERT INTO stores (merchant_id, access_token) VALUES (?, ?)
+    ON CONFLICT(merchant_id) DO UPDATE SET access_token = excluded.access_token`).run(merchantId, accessToken);
 }
 
 function fromSalla(raw, signature) {
@@ -66,7 +55,7 @@ app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
   const event = JSON.parse(req.body.toString("utf8"));
 
   if (event.event === "app.store.authorize") {
-    onAuthorize(event.merchant, event.data.access_token).catch((err) => console.error("authorize failed", err.message));
+    onAuthorize(event.merchant, event.data.access_token);
   }
   if (event.event === "app.uninstalled") {
     db.prepare("DELETE FROM stores WHERE merchant_id = ?").run(event.merchant);
@@ -74,13 +63,17 @@ app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
   }
 });
 
-// 2. Cloud Mode: the App Function sends every search that found nothing.
+// 2. Cloud Mode: the App Function sends every search that found nothing, signed with the key only your function holds.
+const FUNCTION_KEY = Buffer.from(process.env.FUNCTION_KEY || "");
 app.post("/salla/searches", express.json(), (req, res) => {
   const data = req.body || {};
-  const store = db.prepare("SELECT secret FROM stores WHERE merchant_id = ?").get(Number(data.merchant_id));
-  const got = String(req.get("Authorization") || "").replace(/^Bearer /, "");
-  if (!store || got.length !== store.secret.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(store.secret))) {
+  const got = Buffer.from(String(req.get("Authorization") || "").replace(/^Bearer /, ""));
+  if (FUNCTION_KEY.length < 32 || got.length !== FUNCTION_KEY.length || !crypto.timingSafeEqual(got, FUNCTION_KEY)) {
     return res.status(401).json({ ok: false });
+  }
+  // Only stores that installed the app get a dashboard.
+  if (!db.prepare("SELECT 1 FROM stores WHERE merchant_id = ?").get(Number(data.merchant_id))) {
+    return res.status(404).json({ ok: false });
   }
 
   const query = String(data.query || "").trim().slice(0, 100);

@@ -16,10 +16,9 @@ It is also a complete example of **tracking customer activity with e-commerce ev
 2. **App Scope**: Products `read` (Basic Information `read` is there by default).
 3. **App Keys**: keep **Easy Mode**.
 4. **Webhooks**: URL `https://YOUR-ADDRESS/webhooks/salla`, security strategy **Signature**. Copy the Webhook Secret. No store events needed.
-5. **App Settings**: one field `sync_secret`: text, format password, not public, not required. Your server fills it in.
-6. **Embedded Pages**: a page with the route `search-gaps` and the URL `https://YOUR-ADDRESS/app`, as the default page.
-7. **App Functions**: add `function.ts` on **products.searched**. Replace `YOUR_SERVER` in it with your address.
-8. **App Snippets**: add `snippet.js`.
+5. **Embedded Pages**: a page with the route `search-gaps` and the URL `https://YOUR-ADDRESS/app`, as the default page.
+6. **App Functions**: add `function.ts` on **products.searched**. Replace `YOUR_SERVER` with your address and `YOUR_FUNCTION_KEY` with the `FUNCTION_KEY` from your `.env`.
+7. **App Snippets**: add `snippet.js`.
 
 ## Run it
 
@@ -33,7 +32,7 @@ The server listens on port 3000 (change it with `PORT`) and keeps its data in `s
 
 ## Test it
 
-1. Install the app on your demo store. Your server writes the store's `sync_secret`.
+1. Install the app on your demo store. Your server saves the store's token.
 2. On the store, search for something you don't sell, a few times.
 3. Open the app in the dashboard: the search shows under its group with a count.
 
