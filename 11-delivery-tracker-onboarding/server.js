@@ -1,3 +1,16 @@
+// Delivery Tracker: a three-step onboarding that runs right after a merchant installs the app.
+//   Step 1 "connectaccount" (required): the merchant's account email and API key, checked and stored encrypted.
+//   Step 2 "businessdetails" (required): business type and daily orders.
+//   Step 3 "notifications" (optional): where to send updates.
+// Each step has an App Function (functions/*.ts) that checks the fields and posts them here.
+//
+// How a function proves which store it's for: on install this server makes a random secret for the
+// store and writes it into the app's hidden "function_secret" setting. The functions read it from
+// context.settings and send it as a Bearer token; this server checks it before saving anything.
+//
+// Files: server.js (webhooks, step routes), db.js (tables), salla.js (Merchant API, writing the secret).
+// Needs .env: SALLA_APP_ID, SALLA_CLIENT_ID, SALLA_CLIENT_SECRET, SALLA_WEBHOOK_SECRET and
+// ENCRYPTION_KEY (64 hex characters, for example from: openssl rand -hex 32).
 import "dotenv/config";
 import express from "express";
 import crypto from "node:crypto";
@@ -11,6 +24,7 @@ const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, "hex");
 if (ENCRYPTION_KEY.length !== 32) throw new Error("ENCRYPTION_KEY must be 64 hex characters");
 
 const app = express();
+// Compares two secrets in constant time, so they can't be guessed one character at a time.
 const sameSecret = (a, b) => {
   const x = Buffer.from(String(a || "")), y = Buffer.from(String(b || ""));
   return x.length === y.length && crypto.timingSafeEqual(x, y);

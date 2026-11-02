@@ -1,4 +1,9 @@
 export default async (context: Onboarding): Promise<Resp> => {
+  // The "connectaccount" onboarding step's App Function. Salla runs it when the merchant presses Next on
+  // that step, right after installing the app. context.payload.data.fields holds the step's form values.
+  // It checks the email and key format, then asks your server whether they belong to a real account.
+  // Resp.error().setStatus(422).setFields(...) shows a message under each field and keeps the merchant
+  // on the step; Resp.success() lets them continue. Everything must be inside this function.
   const SERVER_URL = "https://your-server.example.com"; // your server, no slash at the end
 
   const { fields } = context.payload.data;

@@ -1,3 +1,5 @@
+// stores: each installed store's tokens and its function secret.
+// onboarding: what the merchant saved in each step, one row per store.
 import Database from "better-sqlite3";
 
 const db = new Database(process.env.DB_FILE || "onboarding.db");

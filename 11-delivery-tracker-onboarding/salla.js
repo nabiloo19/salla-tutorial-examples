@@ -1,3 +1,4 @@
+// Merchant API calls for a store, with token refresh, and writing the store's function secret into its app settings.
 import db from "./db.js";
 
 const ADMIN_API = "https://api.salla.dev/admin/v2";
