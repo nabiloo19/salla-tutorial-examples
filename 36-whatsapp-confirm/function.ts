@@ -1,4 +1,10 @@
 export default async (context: CommunicationEvent): Promise<Resp> => {
+  // WhatsApp Confirm: an App Function on communication.whatsapp.send. Once the merchant picks this
+  // app as the store's WhatsApp sender, Salla runs it for every WhatsApp message the store sends:
+  // order confirmations, shipping updates, login codes. data.notifiable holds the phone numbers and
+  // data.content the ready text. In live mode it sends through the merchant's own WhatsApp
+  // Business number (Meta's Cloud API); in preview mode it only shows the message in the app's inbox.
+  // It reports each message to your server, which keeps the inbox the dashboard page shows.
   // Your server, and the same FUNCTION_KEY you put in its .env file.
   const APP_URL = "https://YOUR-APP-HOST";
   const FUNCTION_KEY = "PASTE-YOUR-FUNCTION-KEY";

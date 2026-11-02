@@ -1,3 +1,11 @@
+// WhatsApp Confirm: the server side. It keeps the merchant's message inbox:
+//   1. Salla's webhooks: the app's sending mode (preview or live) from the app settings.
+//   2. /inbox: the App Function (function.ts) reports each message here, signed with FUNCTION_KEY.
+//   3. The dashboard page (public/app.html) shows today's messages and counts, behind Salla's
+//      embedded token check.
+// The merchant's Meta token stays in Salla's app settings and never reaches this server.
+// Needs .env: SALLA_APP_ID, SALLA_WEBHOOK_SECRET and FUNCTION_KEY (a long random string,
+// also pasted into function.ts).
 import "dotenv/config";
 import express from "express";
 import crypto from "node:crypto";
@@ -91,6 +99,7 @@ app.post("/inbox", express.json({ limit: "64kb" }), (req, res) => {
 });
 
 // 3. The dashboard page and its API, behind the dashboard token check.
+// Salla's introspect endpoint says which store the page's embedded token belongs to. S-Source is your App ID.
 async function verifyDashboardToken(token) {
   if (!token) return null;
   const check = await fetch("https://api.salla.dev/exchange-authority/v1/introspect", {

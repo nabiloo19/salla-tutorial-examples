@@ -1,4 +1,9 @@
 <!doctype html>
+<!--
+  The WhatsApp Confirm inbox, inside the Salla merchant dashboard. It shows the messages the app
+  sent today and why Salla sent each one. The title, the actions menu, toasts and loading come
+  from the Embedded SDK, so they look like the rest of the dashboard.
+-->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -215,6 +220,7 @@
   });
 
   await load();
+  // Tell the dashboard the page is ready, so it removes its own loading screen.
   embedded.ready();
   setInterval(() => load({ quiet: true }), 15000); // new messages appear without a refresh
 </script>
