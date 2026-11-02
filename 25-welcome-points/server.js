@@ -1,3 +1,14 @@
+// Welcome Points: the server side. New customers get 100 loyalty points when they sign up.
+//
+// How it works:
+//   1. On install (app.store.authorize) this server makes a random secret for the store and saves
+//      it in the app's hidden "sync_secret" setting, through the Merchant API.
+//   2. An App Function on customer.created (its code is on the tutorial page) reads that secret
+//      from context.settings and sends the new customer to /salla/customers with it.
+//   3. This server checks the secret, records the customer once, and answers is_new, so the
+//      function gives the welcome points only the first time.
+//
+// Needs .env: SALLA_APP_ID and SALLA_WEBHOOK_SECRET (Partners Portal > your app).
 import "dotenv/config";
 import express from "express";
 import crypto from "node:crypto";
@@ -12,6 +23,7 @@ CREATE TABLE IF NOT EXISTS accounts (
   name TEXT, points INTEGER NOT NULL, marketing_ok INTEGER, created_at TEXT NOT NULL,
   PRIMARY KEY (merchant_id, customer_id)
 )`);
+// The points every new customer gets. The App Function adds them to Salla's own loyalty program.
 const WELCOME_POINTS = 100;
 
 // 1. Give every store its own secret, saved in the app's hidden "sync_secret" setting.
@@ -30,6 +42,7 @@ async function ensureSyncSecret(merchantId, accessToken) {
   const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(settings) });
 }
 
+// HMAC-SHA256 of the raw body with your webhook secret, sent in X-Salla-Signature.
 function fromSalla(raw, signature) {
   const expected = crypto.createHmac("sha256", process.env.SALLA_WEBHOOK_SECRET).update(raw).digest("hex");
   const a = Buffer.from(expected), b = Buffer.from(signature || "");
