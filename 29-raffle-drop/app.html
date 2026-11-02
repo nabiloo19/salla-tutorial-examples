@@ -1,4 +1,8 @@
 <!doctype html>
+<!--
+  The Raffle Drop page, inside the Salla merchant dashboard: create a raffle, watch entries, draw
+  the winner, and see how many draws the plan has left.
+-->
 <html>
 <head>
 <meta charset="utf-8">
@@ -65,15 +69,18 @@
 <script type="module">
   import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk@0.2.6";
 
+  // Connect to the dashboard first. layout gives the merchant's language, text direction and theme.
   const { layout } = await embedded.init();
   const root = document.documentElement;
   root.lang = layout.locale;
   root.dir = layout.dir;
   root.dataset.theme = layout.theme || "light";
+  // Follow the dashboard live when the merchant switches between light and dark.
   embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
 
   const ar = layout.locale === "ar";
   const t = (a, e) => (ar ? a : e);
+  // The title and the main button live in the dashboard's own top bar, not inside the page.
   embedded.page.setTitle(t("السحب على الجوائز", "Raffle Drop"));
   embedded.nav.setAction({ title: t("تحديث", "Refresh"), value: "refresh", icon: "hgi hgi-stroke hgi-refresh" });
 
@@ -315,6 +322,7 @@
   } catch (err) {
     page.replaceChildren(el("div", "empty", err.message));
   }
+  // Tell the dashboard the page is ready, so it removes its own loading screen.
   embedded.ready();
 </script>
 </body>

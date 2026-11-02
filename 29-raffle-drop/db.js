@@ -1,3 +1,10 @@
+// The app's data in SQLite:
+//   stores    installed stores
+//   deliveries  webhook deliveries already handled, so a retried webhook is processed once
+//   plans     each store's plan, from Salla's billing events
+//   raffles   the merchant's raffles (dates, prize)
+//   entries   one entry per eligible order
+//   draws     each draw: the winning order, the ticket and the total chances
 import Database from "better-sqlite3";
 
 const db = new Database(process.env.DB_FILE || "raffle.db");

@@ -1,3 +1,11 @@
+// Raffle Drop: "order before Thursday and enter the draw". Every order in the raffle's dates is an
+// entry; the merchant draws a winner in the dashboard, with a fair random number, and every draw is recorded.
+// The lesson is a monthly quota per plan: the merchant's plan decides how many draws a month.
+//
+// Files: server.js (webhooks, routes), db.js, billing.js (plans and quotas from Salla's billing
+// events), raffle.js (entries and the provably fair draw), app.html (dashboard), snippet.js (the
+// raffle banner on the store).
+// Needs .env: SALLA_APP_ID, SALLA_WEBHOOK_SECRET; optional PORT.
 import "dotenv/config";
 import express from "express";
 import crypto from "node:crypto";
@@ -13,6 +21,8 @@ const app = express();
 
 // ---------- 1. Webhooks: verify, de-duplicate, store ----------
 
+// Salla signs every webhook: HMAC-SHA256 of the raw body with your webhook secret, sent in
+// X-Salla-Signature. Compared in constant time, so the check doesn't leak how much matched.
 function fromSalla(raw, signature) {
   const expected = crypto.createHmac("sha256", process.env.SALLA_WEBHOOK_SECRET).update(raw).digest("hex");
   const a = Buffer.from(expected), b = Buffer.from(signature || "");
@@ -32,6 +42,8 @@ const handleDelivery = db.transaction((hash, evt) => {
   }
 });
 
+// Salla posts every event to this one URL (your app's Webhook URL in the Partners Portal).
+// express.raw keeps the exact bytes, because the signature is over the body as sent.
 app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
   if (!fromSalla(req.body, req.get("X-Salla-Signature"))) return res.status(401).json({ error: "bad_signature" });
   const evt = JSON.parse(req.body.toString("utf8"));
@@ -113,6 +125,7 @@ app.get("/api/store/:storeId/raffle", (req, res) => {
 });
 
 app.get("/app", (req, res) => {
+  // Only the Salla dashboard (s.salla.sa) may show this page in a frame; other sites can't embed it.
   res.setHeader("Content-Security-Policy", "frame-ancestors https://s.salla.sa");
   res.sendFile(new URL("./app.html", import.meta.url).pathname);
 });

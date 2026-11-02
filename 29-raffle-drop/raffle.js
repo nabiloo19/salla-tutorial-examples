@@ -1,3 +1,5 @@
+// The raffle itself: opening and closing, entries from orders (a cancelled order loses its entry),
+// and the draw: a fair random ticket (crypto.randomInt) weighted by each entry's chances, recorded with the total.
 import crypto from "node:crypto";
 import db from "./db.js";
 import { quota } from "./billing.js";

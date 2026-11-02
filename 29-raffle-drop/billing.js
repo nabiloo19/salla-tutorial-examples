@@ -1,3 +1,5 @@
+// Plans and quotas: which plan the store is on (from app.subscription.* and app.trial.* events)
+// and how many draws it has left this month.
 import db from "./db.js";
 
 // 1. The plans, as you priced them in the Partners Portal. Each price must be different:
