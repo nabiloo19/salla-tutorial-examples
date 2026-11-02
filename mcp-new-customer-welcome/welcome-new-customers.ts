@@ -1,4 +1,8 @@
 export default async (context: Order): Promise<Resp> => {
+  // New Customer Welcome: an App Function on order.created. When a customer places their first
+  // order, it adds them to the "عملاء جدد" (New customers) group, creating the group the first time.
+  // The merchant can then target that group with coupons and offers.
+  // Calls to api.salla.dev need no Authorization header here: Salla signs them for this store.
   const order = context.payload.data;
   const customerId = order.customer?.id;
   if (!customerId) return Resp.success();
@@ -25,9 +29,12 @@ export default async (context: Order): Promise<Resp> => {
   }
 
   // Add the customer to it
+  // Add the customer to the group with the Merchant API.
   const added = await fetch(`${base}/customers/groups/add_customers`, {
     method: "POST",
     headers,
+    // The API expects the list of customer ids in "customers". The broken version sent "customer_ids",
+    // which the API ignored, so no one was ever added.
     body: JSON.stringify({ group_id: groupId, customers: [customerId] }),
   });
   if (!added.ok) return Resp.error().setStatus(added.status).setMessage("Couldn't add the customer");
