@@ -1,3 +1,12 @@
+// Best Sellers: shows this month's top 10 products inside the Salla merchant dashboard.
+// Version 2 adds a Loyal customers card, which needs a new permission (Customers read). The app
+// checks which scopes the store granted, and asks the merchant to reauthorize when one is missing.
+//
+// How it works: Salla sends the store's token on install (and again with the new scopes on
+// reauthorize); the dashboard page asks /api/report, which reads this month's orders from the
+// Merchant API and builds both cards.
+//
+// Needs .env: SALLA_APP_ID and SALLA_WEBHOOK_SECRET (Partners Portal > your app); PORT is optional.
 import "dotenv/config";
 import express from "express";
 import crypto from "node:crypto";
@@ -29,6 +38,8 @@ function isFromSalla(rawBody, signature) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+// Salla posts every event to this one URL (your app's Webhook URL in the Partners Portal).
+// express.raw keeps the exact bytes, because the signature is over the body as sent.
 app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
   if (!isFromSalla(req.body, req.get("X-Salla-Signature"))) {
     return res.status(401).end();
@@ -59,6 +70,7 @@ app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
     console.log(`Store ${event.merchant} updated the app`);
   }
 
+  // The merchant removed the app: delete what we kept for the store.
   if (event.event === "app.uninstalled") {
     db.prepare("DELETE FROM stores WHERE merchant_id = ?").run(event.merchant);
     reports.delete(event.merchant);
@@ -100,6 +112,8 @@ async function salla(accessToken, path) {
 }
 
 // "customers.read_write" also allows reading, so it counts as "customers.read".
+// The scopes the store granted come with its token (app.store.authorize). A feature that needs
+// a scope the store hasn't granted yet shows a "reauthorize" message instead of failing.
 function hasScope(granted, needed) {
   const scopes = granted.split(" ");
   const resource = needed.split(".")[0];
@@ -219,6 +233,7 @@ app.post("/api/report", express.json(), async (req, res) => {
 
 // Let only the Salla dashboard show the page in an iframe.
 app.get("/app", (req, res) => {
+  // Only the Salla dashboard (s.salla.sa) may show this page in a frame; other sites can't embed it.
   res.setHeader("Content-Security-Policy", "frame-ancestors https://s.salla.sa");
   res.sendFile(fileURLToPath(new URL("./app.html", import.meta.url)));
 });
