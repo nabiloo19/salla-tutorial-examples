@@ -1,4 +1,9 @@
 (function () {
+  // Countdown Offer Bar: an App Snippet that shows the merchant's limited-time offer at the top of
+  // every store page, with a live countdown, until the offer ends.
+  // Everything comes from the merchant's app settings, read with salla.config.get("app.<setting id>"):
+  //   offer_enabled, offer_text, offer_ends_at, offer_color and offer_link.
+  // The countdown is Salla's own <salla-count-down> web component, so it looks native on any theme.
   var BAR_ID = "cob-offer-bar";
 
   function lang() {
@@ -11,6 +16,7 @@
     return value || "";
   }
 
+  // A switch setting can reach the store as true, "true", 1 or "1", depending on how it was saved.
   function enabled(value) {
     return value === true || value === "true" || value === 1 || value === "1";
   }
@@ -20,6 +26,7 @@
     return new Date(d.getTime() + 3 * 3600 * 1000).toISOString().slice(0, 19).replace("T", " ");
   }
 
+  // Remember a closed bar for this visit only. The key includes the end date, so a new offer shows again.
   function closedKey() {
     return "cob-closed-" + salla.config.get("app.offer_ends_at");
   }
@@ -91,5 +98,6 @@
     }, 30000);
   }
 
+  // Run once the store page and the SDK are ready.
   salla.onReady(render);
 })();
