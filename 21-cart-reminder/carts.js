@@ -1,4 +1,6 @@
 // carts.js
+// One waiting reminder per customer per store. Timers live in memory: a restart forgets them,
+// so a real app should store when each reminder is due and check on a schedule.
 const pending = new Map(); // key: `${merchant}:${customerId}` -> timer
 const WAIT_MINUTES = Number(process.env.WAIT_MINUTES ?? 60);
 
@@ -22,6 +24,7 @@ export function applyCartEvent(evt) {
     }, delay));
   }
 
+  // The customer ordered: no reminder needed.
   if (event === "order.created") {
     const k = `${merchant}:${data.customer?.id}`;
     clearTimeout(pending.get(k));
@@ -32,6 +35,7 @@ export function applyCartEvent(evt) {
 // Everything from the store is escaped before it goes into the HTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
 
+// checkout_url takes the customer straight back to their cart. Sent with Resend's email API.
 async function sendReminder(merchant, cart) {
   const firstName = String(cart.customer.name || "").split(" ")[0];
   const count = (cart.items || []).reduce((n, i) => n + Number(i.quantity || 0), 0);
