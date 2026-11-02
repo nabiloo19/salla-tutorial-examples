@@ -1,4 +1,6 @@
 // catalog.js
+// The copy of each store's products, in memory for the tutorial: it's empty after a restart.
+// Swap the Map for a database table to keep it.
 const catalog = new Map(); // key: `${merchant}:${productId}`
 
 const key = (merchant, id) => `${merchant}:${id}`;
@@ -21,6 +23,7 @@ export function applyProductEvent(evt) {
       });
       break;
 
+    // This event sends the new price as a plain number, not the { amount, currency } object of product.created.
     case "product.price.updated":
       catalog.set(k, { ...current, price: data.price, currency: data.currency });
       break;
@@ -30,6 +33,7 @@ export function applyProductEvent(evt) {
       else catalog.set(k, { ...current, status: data.status });
       break;
 
+    // Fires when stock drops to the product's low-stock alert level (notify_quantity), if one is set.
     case "product.quantity.low":
       catalog.set(k, { ...current, quantity: data.quantity, lowStock: true });
       break;
