@@ -5,9 +5,11 @@ import express from "express";
 const app = express();
 app.use(express.json());
 const KEY = process.env.MOCK_ERP_KEY || "test-key";
+// Everything lives in memory: restart it and it starts over. Use a SKU that exists in your store.
 const stock = [{ sku: "DEMO-SKU-1", on_hand: 14, changed_at: new Date().toISOString() }];
 const orders = [];
 
+// Like a real ERP, every call needs the API key.
 app.use((req, res, next) => (req.get("Authorization") === `Bearer ${KEY}` ? next() : res.status(401).json({ error: "bad_key" })));
 
 app.get("/stock", (req, res) => {
@@ -15,6 +17,7 @@ app.get("/stock", (req, res) => {
   res.json(stock.filter((s) => s.changed_at > since).map(({ sku, on_hand }) => ({ sku, on_hand })));
 });
 
+// Rejects a second order with the same external_id (409), the way the app expects a real ERP to.
 app.post("/sales-orders", (req, res) => {
   if (orders.some((o) => o.external_id === req.body.external_id)) return res.status(409).json({ error: "duplicate" });
   orders.push(req.body);

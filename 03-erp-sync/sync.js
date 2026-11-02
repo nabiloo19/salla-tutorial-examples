@@ -1,3 +1,5 @@
+// The two syncs between Salla and the ERP. The ERP's address and key are the merchant's
+// app settings (erp_url, erp_key, optional erp_branch_id), saved in stores.settings.
 import db from "./db.js";
 import { sallaApi } from "./salla.js";
 
@@ -13,6 +15,7 @@ export async function syncStock(merchantId) {
   const since = db.prepare("SELECT last_sync FROM stores WHERE merchant_id = ?").get(merchantId)?.last_sync ?? "1970-01-01T00:00:00Z";
   const startedAt = new Date().toISOString();
 
+  // Your ERP's API will look different: this is the one call to adapt.
   const erp = await fetch(`${cfg.erp_url}/stock?changed_since=${encodeURIComponent(since)}`, {
     headers: { Authorization: `Bearer ${cfg.erp_key}` },
     signal: AbortSignal.timeout(20_000),
@@ -30,6 +33,7 @@ export async function syncStock(merchantId) {
       ...(Number(cfg.erp_branch_id) ? { branch: Number(cfg.erp_branch_id) } : {}),
     }));
     try {
+      // One Merchant API call updates up to 50 products by SKU.
       await sallaApi(merchantId, "POST", "/products/quantities/bulk", { products });
     } catch (err) {
       failed += products.length;
@@ -44,6 +48,8 @@ export async function syncStock(merchantId) {
 
 // ---------- Salla to ERP: every new order, through a queue that survives restarts ----------
 
+// Called from the webhook: only saves the order, so the webhook can answer at once.
+// INSERT OR IGNORE: if Salla delivers the same order twice, it's queued once.
 export function queueOrder(merchantId, order) {
   db.prepare(`INSERT OR IGNORE INTO order_jobs (merchant_id, order_id, order_json, next_at) VALUES (?, ?, ?, ?)`)
     .run(merchantId, order.id, JSON.stringify(order), Date.now());

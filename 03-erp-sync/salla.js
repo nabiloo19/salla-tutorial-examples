@@ -1,3 +1,5 @@
+// Calls to Salla's Merchant API for one store, with its access token kept fresh.
+// Access tokens last 14 days; a refresh token gives a new pair and then stops working.
 import db from "./db.js";
 
 const ADMIN_API = "https://api.salla.dev/admin/v2";
@@ -16,6 +18,7 @@ async function accessToken(merchantId) {
   return refreshing.get(merchantId);
 }
 
+// Swap the refresh token for a new access + refresh token pair, and save both at once.
 async function refreshTokens(store) {
   const res = await fetch("https://accounts.salla.sa/oauth2/token", {
     method: "POST",

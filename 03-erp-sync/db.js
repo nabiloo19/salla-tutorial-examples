@@ -1,3 +1,5 @@
+// The app's storage: one SQLite file. stores holds each installed store's tokens and its
+// ERP connection; order_jobs is the queue of orders waiting to reach the ERP.
 import Database from "better-sqlite3";
 
 const db = new Database(process.env.DB_FILE || "erp-sync.db");

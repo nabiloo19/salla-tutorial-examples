@@ -1,3 +1,11 @@
+// ERP Sync: a private app that keeps one merchant's Salla store and their ERP in step.
+//   - Stock flows ERP -> Salla every 15 minutes (sync.js, syncStock).
+//   - Every new order flows Salla -> ERP through a queue that survives restarts (sync.js, workOrders).
+// This file receives Salla's webhooks and starts both loops.
+//
+// Files: server.js (webhooks and timers), db.js (the SQLite tables), sync.js (the two syncs),
+// salla.js (Merchant API calls with token refresh), mock-erp.js (a pretend ERP for testing).
+// Needs .env: SALLA_CLIENT_ID, SALLA_CLIENT_SECRET, SALLA_WEBHOOK_SECRET (Partners Portal > your app).
 import "dotenv/config";
 import express from "express";
 import crypto from "node:crypto";
@@ -10,6 +18,8 @@ for (const key of ["SALLA_CLIENT_ID", "SALLA_CLIENT_SECRET", "SALLA_WEBHOOK_SECR
 
 const app = express();
 
+// Salla signs each webhook with HMAC-SHA256 of the raw body and your webhook secret,
+// sent in X-Salla-Signature. Compared in constant time.
 function isFromSalla(raw, signature) {
   const expected = crypto.createHmac("sha256", process.env.SALLA_WEBHOOK_SECRET).update(raw).digest("hex");
   const a = Buffer.from(expected), b = Buffer.from(String(signature || ""));
@@ -20,6 +30,7 @@ app.post("/webhooks/salla", express.raw({ type: "*/*" }), (req, res) => {
   if (!isFromSalla(req.body, req.get("X-Salla-Signature"))) return res.status(401).json({ error: "bad_signature" });
   const event = JSON.parse(req.body.toString("utf8"));
 
+  // Easy Mode: the store's tokens arrive in this event on install. expires is in seconds.
   if (event.event === "app.store.authorize") {
     const { access_token, refresh_token, expires } = event.data;
     db.prepare(`INSERT INTO stores (merchant_id, access_token, refresh_token, expires_at) VALUES (?, ?, ?, ?)
