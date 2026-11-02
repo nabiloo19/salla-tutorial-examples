@@ -1,4 +1,8 @@
 <!doctype html>
+<!--
+  The Win Back page, inside the Salla merchant dashboard: quiet customers, the drafted message
+  for each, edit and send.
+-->
 <html>
 <head>
 <meta charset="utf-8">
@@ -59,17 +63,21 @@
 <script type="module">
   import { embedded } from "https://esm.sh/@salla.sa/embedded-sdk";
 
+  // Connect to the dashboard first. layout gives the merchant's language, text direction and theme.
   const { layout } = await embedded.init();
   const root = document.documentElement;
   root.lang = layout.locale;
   root.dir = layout.dir;
   root.dataset.theme = layout.theme || "light";
+  // Follow the dashboard live when the merchant switches between light and dark.
   embedded.onThemeChange((theme) => { root.dataset.theme = theme; });
 
   const ar = layout.locale === "ar";
   const t = (a, e) => (ar ? a : e);
+  // The title and the main button live in the dashboard's own top bar, not inside the page.
   embedded.page.setTitle(t("استعادة العملاء الغائبين", "Win back quiet customers"));
 
+  // A short-lived token that proves which store this is. The server checks it with Salla.
   const token = embedded.auth.getToken();
   const page = document.getElementById("page");
   const PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
@@ -202,6 +210,7 @@
   });
 
   await load();
+  // Tell the dashboard the page is ready, so it removes its own loading screen.
   embedded.ready();
 </script>
 </body>
